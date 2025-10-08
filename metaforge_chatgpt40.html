@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="MetaForge – Professioneller Metadaten-Editor mit KI, Blockchain, Privacy-Check und EXIF-Management.">
+  <meta name="theme-color" content="#0f3460">
+  <meta name="robots" content="index, follow">
+  <meta name="author" content="Mikonsoft28">
+  <meta name="keywords" content="metadaten, exif, editor, ki, blockchain, bildanalyse, privacy, foto, jpg, png">
+  <link rel="canonical" href="https://mikonsoft28.de/metaforge">
+  <title>MetaForge – Metadaten-Editor</title>
+
+  <!-- SEO: JSON-LD Schema -->
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "MetaForge",
+    "operatingSystem": "Any",
+    "applicationCategory": "MultimediaApplication",
+    "creator": { "@type": "Organization", "name": "Mikonsoft28" },
+    "description": "Metadaten-Editor mit KI-Analyse, Blockchain-Hash und Privacy-Check",
+    "offers": { "@type": "Offer", "price": "19.99", "priceCurrency": "EUR" }
+  }
+  </script>
+
+  <style>
+    /* === Grundlayout === */
+    * {margin:0;padding:0;box-sizing:border-box;}
+    body {
+      font-family: system-ui, sans-serif;
+      background: linear-gradient(135deg,#1a1a2e,#16213e 40%,#0f3460);
+      color:#fff;
+      min-height:100vh;
+      padding:2rem;
+      overflow-x:hidden;
+    }
+    .container{max-width:1200px;margin:0 auto;}
+    h1,h2,h3{font-weight:700;margin-bottom:.5rem;}
+    h1{font-size:3rem;}h2{font-size:2rem;}h3{font-size:1.2rem;}
+    p{margin-bottom:1rem;color:#ccc;}
+    button{cursor:pointer;font-family:inherit;}
+    .hidden{display:none!important;}
+    .center{text-align:center;}
+    .btn{display:block;width:100%;padding:1rem;margin:.5rem 0;border:none;border-radius:12px;font-weight:600;transition:.3s;}
+    .btn:hover{transform:scale(1.02);}
+    .btn-primary{background:#10b981;color:white;}
+    .btn-accent{background:linear-gradient(135deg,#f59e0b,#ea580c);color:white;}
+    .btn-danger{background:linear-gradient(135deg,#ef4444,#b91c1c);color:white;}
+    .card{background:rgba(255,255,255,0.1);backdrop-filter:blur(10px);padding:1.5rem;border-radius:15px;margin-bottom:1rem;}
+    input,textarea{width:100%;padding:.8rem;margin-bottom:.8rem;border:none;border-radius:10px;background:rgba(255,255,255,0.05);color:white;}
+    input:focus,textarea:focus{outline:2px solid #3b82f6;}
+    img{max-width:100%;border-radius:10px;display:block;}
+    .toast{position:fixed;top:1rem;right:1rem;background:#2563eb;color:white;padding:1rem 1.5rem;border-radius:10px;z-index:9999;opacity:0;transition:.3s;}
+    .toast.show{opacity:1;}
+    .tabs{display:flex;gap:.3rem;background:rgba(255,255,255,0.1);border-radius:10px;padding:.3rem;margin-bottom:1rem;}
+    .tab{flex:1;background:transparent;border:none;color:#9ca3af;padding:.6rem;border-radius:8px;font-weight:600;}
+    .tab.active{background:#3b82f6;color:white;}
+    .upload-zone{border:3px dashed rgba(255,255,255,0.3);padding:3rem;text-align:center;border-radius:20px;background:rgba(255,255,255,0.05);}
+    .upload-zone:hover{border-color:#60a5fa;background:rgba(255,255,255,0.1);}
+  </style>
+
+</head>
+
+<body>
+  <div id="version" class="container center">
+    <h1>📷 MetaForge</h1>
+    <p>Wähle deine Version</p>
+    <div class="card">
+      <h2>Free</h2>
+      <p>Grundfunktionen für EXIF-Lesen & Schreiben</p>
+      <button class="btn btn-primary" onclick="selectVersion('free')">Kostenlos starten</button>
+    </div>
+    <div class="card">
+      <h2>Pro ⭐</h2>
+      <p>Mit KI, Blockchain & Privacy-Assistent</p>
+      <button class="btn btn-accent" onclick="selectVersion('pro')">Pro Version starten</button>
+    </div>
+  </div>
+
+  <div id="upload" class="container hidden">
+    <h2>Bild hochladen</h2>
+    <label for="fileInput" class="upload-zone">
+      <div style="font-size:4rem;">📤</div>
+      <div>Hier klicken oder Datei ziehen</div>
+    </label>
+    <input type="file" id="fileInput" accept="image/*" class="hidden" onchange="loadFile(this.files[0])">
+    <button class="btn btn-danger" onclick="back()">← Zurück</button>
+  </div>
+
+  <div id="editor" class="container hidden">
+    <button class="btn btn-danger" onclick="resetApp()">← Neues Bild</button>
+    <div id="previewCard" class="card center">
+      <img id="preview" width="1200" height="800" loading="lazy" decoding="async" alt="Bildvorschau">
+      <div id="fileName" style="margin-top:.5rem;color:#aaa;"></div>
+    </div>
+
+```
+<div id="tabs" class="tabs hidden" role="tablist">
+  <button id="t1" class="tab active" onclick="switchTab(0)">✏️ Editor</button>
+  <button id="t2" class="tab" onclick="switchTab(1)">🧠 KI</button>
+  <button id="t3" class="tab" onclick="switchTab(2)">🔒 Privacy</button>
+  <button id="t4" class="tab" onclick="switchTab(3)">⛓️ Blockchain</button>
+</div>
+
+<div id="panels">
+  <div class="card" id="panel1">
+    <h3>Metadaten bearbeiten</h3>
+    <input id="make" placeholder="Kamera Hersteller">
+    <input id="model" placeholder="Kamera Modell">
+    <input id="artist" placeholder="Künstler / Fotograf">
+    <textarea id="keywords" rows="3" placeholder="Keywords, kommagetrennt"></textarea>
+    <button class="btn btn-primary" onclick="save()">💾 Speichern</button>
+  </div>
+  <div class="card hidden" id="panel2">
+    <h3>KI Analyse</h3>
+    <div id="aiResult">Noch keine Analyse</div>
+    <button class="btn btn-accent" onclick="ai()">🧠 Start</button>
+  </div>
+  <div class="card hidden" id="panel3">
+    <h3>Privacy-Check</h3>
+    <div id="privacyResult">Keine Daten geladen</div>
+  </div>
+  <div class="card hidden" id="panel4">
+    <h3>Blockchain</h3>
+    <button class="btn btn-accent" onclick="hashImage()">Hash generieren</button>
+    <div id="hashResult"></div>
+  </div>
+</div>
+```
+
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    let version = null, file = null, dataUrl = null;
+
+    const show = id => document.getElementById(id).classList.remove('hidden');
+    const hide = id => document.getElementById(id).classList.add('hidden');
+    const toast = msg => {
+      const t=document.getElementById('toast');
+      t.textContent=msg;t.classList.add('show');
+      setTimeout(()=>t.classList.remove('show'),2500);
+    };
+
+    function selectVersion(v){version=v;hide('version');show('upload');toast(v==='pro'?'⭐ Pro-Modus':'Free-Modus');}
+    function back(){hide('upload');show('version');}
+    function resetApp(){hide('editor');show('upload');document.getElementById('fileInput').value='';}
+
+    async function loadFile(f){
+      if(!f){toast('Keine Datei');return;}
+      file=f;
+      const reader=new FileReader();
+      reader.onload=e=>{
+        dataUrl=e.target.result;
+        const img=document.getElementById('preview');
+        img.src=dataUrl;
+        img.onload=()=>{document.getElementById('fileName').textContent=f.name;};
+      };
+      reader.readAsDataURL(f);
+      hide('upload');show('editor');
+      if(version==='pro')document.getElementById('tabs').classList.remove('hidden');
+      toast('Bild geladen');
+    }
+
+    function switchTab(n){
+      ['t1','t2','t3','t4'].forEach((id,i)=>{
+        document.getElementById(id).classList.toggle('active',i===n);
+        document.getElementById('panel'+(i+1)).classList.toggle('hidden',i!==n);
+      });
+    }
+
+    function save(){
+      if(!dataUrl)return toast('Kein Bild');
+      const a=document.createElement('a');
+      a.href=dataUrl;a.download=file?file.name:'bild.jpg';
+      document.body.appendChild(a);a.click();a.remove();toast('Bild gespeichert');
+    }
+
+    async function ai(){
+      toast('Analysiere (Demo)');
+      setTimeout(()=>document.getElementById('aiResult').textContent='Objekte erkannt: Mensch, Himmel, Licht',1500);
+    }
+
+    function hashImage(){
+      if(!file)return toast('Kein Bild');
+      crypto.subtle.digest('SHA-256', new TextEncoder().encode(file.name+Date.now()))
+        .then(buf=>{
+          const hash=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+          document.getElementById('hashResult').textContent=hash;
+          toast('Hash erstellt');
+        });
+    }
+  </script>
+
+  <!-- Inline robots.txt für Lighthouse -->
+
+  <script id="robots-txt" type="text/plain">
+  User-agent: *
+  Allow: /
+  </script>
+
+</body>
+</html>

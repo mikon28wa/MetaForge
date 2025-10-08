@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EXIF Editor Pro</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            // Optional: Farben anpassen
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- EXIF.js -->
+  <script src="https://cdn.jsdelivr.net/npm/exif-js@2.3.0/exif.js"></script>
+  <!-- piexif.js -->
+  <script src="https://cdn.jsdelivr.net/npm/piexifjs@1.0.6/piexif.min.js"></script>
+  <!-- JSZip -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    /* Für Glas-Morphismus auf älteren Browsern */
+    .glass {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-gray-900 p-4 sm:p-6">
+  <div id="root"></div>
+
+  <script type="module">
+    import React, { useState, useEffect, useRef } from 'https://esm.sh/react@18.2.0';
+    import ReactDOM from 'https://esm.sh/react-dom@18.2.0';
+
+    const { 
+      Camera, Upload, Save, Download, Copy, Trash2, FileImage, MapPin 
+    } = lucide;
+
+    const ExifEditor = () => {
+      const [files, setFiles] = useState([]);
+      const [currentIndex, setCurrentIndex] = useState(0);
+      const [preview, setPreview] = useState(null);
+      const [exif, setExif] = useState({
+        make: '', model: '', datetime: '', software: '', artist: '', copyright: '',
+        imageDescription: '', iso: '', focalLength: '', lens: '', keywords: '',
+        rating: 0, userComment: '', orientation: 1,
+        gpsLat: 0, gpsLon: 0
+      });
+      const [origExif, setOrigExif] = useState(null);
+      const [templates, setTemplates] = useState([]);
+      const [tab, setTab] = useState('basic');
+      const [loading, setLoading] = useState(false);
+      const [toast, setToast] = useState('');
+      const fileRef = useRef(null);
+
+      // Icons initialisieren
+      useEffect(() => {
+        lucide.createIcons();
+      }, []);
+
+      // Templates aus localStorage laden
+      useEffect(() => {
+        const saved = localStorage.getItem('templates');
+        if (saved) {
+          try {
+            setTemplates(JSON.parse(saved));
+          } catch (e) {
+            console.warn('Fehler beim Laden der Templates:', e);
+          }
+        }
+      }, []);
+
+      // Templates speichern
+      useEffect(() => {
+        localStorage.setItem('templates', JSON.stringify(templates));
+      }, [templates]);
+
+      // Toast automatisch ausblenden
+      useEffect(() => {
+        if (toast) {
+          const timer = setTimeout(() => setToast(''), 3000);
+          return () => clearTimeout(timer);
+        }
+      }, [toast]);
+
+      const showToast = (msg) => setToast(msg);
+
+      const readFile = (file) => {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (e) => resolve(e.target.result);
+          reader.readAsDataURL(file);
+        });
+      };
+
+      // Hilfsfunktion: GPS-Koordinaten parsen
+      const parseGpsCoord = (arr) => {
+        if (!arr || arr.length !== 3) return 0;
+        const [d, m, s] = arr;
+        let deg = d[0] / d[1];
+        let min = m[0] / m[1];
+        let sec = s[0] / s[1];
+        return deg + min / 60 + sec / 3600;
+      };
+
+      const loadFile = async (file) => {
+        const url = URL.createObjectURL(file);
+        setPreview(url);
+        
+        if (window.EXIF) {
+          const img = new Image();
+          img.src = url;
+          img.onload = () => {
+            window.EXIF.getData(img, function() {
+              const data = window.EXIF.getAllTags(this) || {};
+              let newExif = {
+                make: data.Make || '',
+                model: data.Model || '',
+                datetime: data.DateTime || '',
+                software: data.Software || '',
+                artist: data.Artist || '',
+                copyright: data.Copyright || '',
+                imageDescription: data.ImageDescription || '',
+                iso: data.ISOSpeedRatings || '',
+                focalLength: data.FocalLength || '',
+                lens: data.LensModel || '',
+                keywords: data.Keywords || '',
+                rating: data.Rating || 0,
+                userComment: data.UserComment || '',
+                orientation: data.Orientation || 1,
+                gpsLat: 0,
+                gpsLon: 0
+              };
+
+              // GPS-Daten auslesen
+              if (data.GPSLatitude && data.GPSLongitude) {
+                const lat = parseGpsCoord(data.GPSLatitude);
+                const lon = parseGpsCoord(data.GPSLongitude);
+                const latRef = data.GPSLatitudeRef || 'N';
+                const lonRef = data.GPSLongitudeRef || 'E';
+                newExif.gpsLat = (latRef === 'S' ? -1 : 1) * lat;
+                newExif.gpsLon = (lonRef === 'W' ? -1 : 1) * lon;
+              }
+
+              setExif(newExif);
+              setOrigExif(newExif);
+            });
+          };
+        }
+      };
+
+      const handleUpload = (fileList) => {
+        const imgs = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+        if (imgs.length === 0) {
+          showToast('Bitte Bilddateien hochladen');
+          return;
+        }
+        setFiles(imgs);
+        setCurrentIndex(0);
+        loadFile(imgs[0]);
+        showToast(imgs.length + ' Dateien geladen');
+      };
+
+      // Hilfsfunktion: Dezimal zu rational (für piexif)
+      const toRational = (value) => {
+        const abs = Math.abs(value);
+        const deg = Math.floor(abs);
+        const min = Math.floor((abs - deg) * 60);
+        const sec = (abs - deg - min / 60) * 3600 * 10000;
+        return [[deg, 1], [min, 1], [Math.round(sec), 10000]];
+      };
+
+      const saveImage = async () => {
+        if (!preview || !files[currentIndex] || !window.piexif) {
+          showToast('Fehler: Nicht bereit (piexif fehlt)');
+          return;
+        }
+        
+        setLoading(true);
+        try {
+          const exifObj = {"0th": {}, "Exif": {}, "GPS": {}, "1st": {}, "thumbnail": null};
+          const p = window.piexif;
+          
+          if (exif.make) exifObj["0th"][p.ImageIFD.Make] = exif.make;
+          if (exif.model) exifObj["0th"][p.ImageIFD.Model] = exif.model;
+          if (exif.software) exifObj["0th"][p.ImageIFD.Software] = exif.software;
+          if (exif.artist) exifObj["0th"][p.ImageIFD.Artist] = exif.artist;
+          if (exif.copyright) exifObj["0th"][p.ImageIFD.Copyright] = exif.copyright;
+          if (exif.datetime) exifObj["0th"][p.ImageIFD.DateTime] = exif.datetime;
+          if (exif.orientation) exifObj["0th"][p.ImageIFD.Orientation] = parseInt(exif.orientation);
+          if (exif.iso) exifObj["Exif"][p.ExifIFD.ISOSpeedRatings] = parseInt(exif.iso);
+          if (exif.focalLength) exifObj["Exif"][p.ExifIFD.FocalLength] = [parseInt(exif.focalLength), 1];
+          if (exif.lens) exifObj["Exif"][p.ExifIFD.LensModel] = exif.lens;
+          
+          // GPS-Daten hinzufügen
+          if (exif.gpsLat !== 0 || exif.gpsLon !== 0) {
+            exifObj["GPS"][p.GPSIFD.GPSLatitudeRef] = exif.gpsLat >= 0 ? "N" : "S";
+            exifObj["GPS"][p.GPSIFD.GPSLatitude] = toRational(exif.gpsLat);
+            exifObj["GPS"][p.GPSIFD.GPSLongitudeRef] = exif.gpsLon >= 0 ? "E" : "W";
+            exifObj["GPS"][p.GPSIFD.GPSLongitude] = toRational(exif.gpsLon);
+          }
+          
+          const exifBytes = p.dump(exifObj);
+          const newDataUrl = p.insert(exifBytes, preview);
+          
+          const a = document.createElement('a');
+          a.href = newDataUrl;
+          a.download = files[currentIndex].name.replace(/\.[^.]+$/, '_edited.jpg');
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          
+          showToast('Bild gespeichert!');
+        } catch(e) {
+          console.error('Speicherfehler:', e);
+          showToast('Fehler beim Speichern: ' + (e.message || 'Unbekannt'));
+        }
+        setLoading(false);
+      };
+
+      const batchProcess = async () => {
+        if (files.length <= 1 || !window.piexif || !window.JSZip) {
+          showToast('Batch nicht verfügbar (piexif/JSZip fehlen)');
+          return;
+        }
+        
+        if (!confirm('Alle ' + files.length + ' Bilder verarbeiten?')) return;
+        
+        setLoading(true);
+        const zip = new window.JSZip();
+        
+        try {
+          for (let i = 0; i < files.length; i++) {
+            const url = await readFile(files[i]);
+            const exifObj = {"0th": {}, "Exif": {}, "GPS": {}, "1st": {}, "thumbnail": null};
+            const p = window.piexif;
+            
+            if (exif.make) exifObj["0th"][p.ImageIFD.Make] = exif.make;
+            if (exif.model) exifObj["0th"][p.ImageIFD.Model] = exif.model;
+            if (exif.artist) exifObj["0th"][p.ImageIFD.Artist] = exif.artist;
+            if (exif.copyright) exifObj["0th"][p.ImageIFD.Copyright] = exif.copyright;
+            
+            // GPS für Batch
+            if (exif.gpsLat !== 0 || exif.gpsLon !== 0) {
+              exifObj["GPS"][p.GPSIFD.GPSLatitudeRef] = exif.gpsLat >= 0 ? "N" : "S";
+              exifObj["GPS"][p.GPSIFD.GPSLatitude] = toRational(exif.gpsLat);
+              exifObj["GPS"][p.GPSIFD.GPSLongitudeRef] = exif.gpsLon >= 0 ? "E" : "W";
+              exifObj["GPS"][p.GPSIFD.GPSLongitude] = toRational(exif.gpsLon);
+            }
+            
+            const exifBytes = p.dump(exifObj);
+            const newUrl = p.insert(exifBytes, url);
+            const res = await fetch(newUrl);
+            const blob = await res.blob();
+            
+            zip.file(files[i].name.replace(/\.[^.]+$/, '_edited.jpg'), blob);
+          }
+          
+          const zipBlob = await zip.generateAsync({type: 'blob'});
+          const zipUrl = URL.createObjectURL(zipBlob);
+          const a = document.createElement('a');
+          a.href = zipUrl;
+          a.download = 'exif-batch-edited.zip';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(zipUrl);
+          
+          showToast('Batch abgeschlossen!');
+        } catch(e) {
+          console.error('Batch-Fehler:', e);
+          showToast('Batch-Fehler: ' + (e.message || 'Unbekannt'));
+        }
+        setLoading(false);
+      };
+
+      const updateField = (field, value) => {
+        setExif({...exif, [field]: value});
+      };
+
+      const copyExif = () => {
+        localStorage.setItem('exif_clipboard', JSON.stringify(exif));
+        showToast('Kopiert');
+      };
+
+      const pasteExif = () => {
+        const clip = localStorage.getItem('exif_clipboard');
+        if (clip) {
+          try {
+            setExif(JSON.parse(clip));
+            showToast('Eingefügt');
+          } catch (e) {
+            showToast('Fehler beim Einfügen');
+          }
+        } else {
+          showToast('Keine EXIF-Daten im Zwischenspeicher');
+        }
+      };
+
+      const removeExif = () => {
+        if (confirm('EXIF wirklich entfernen?')) {
+          setExif({
+            make: '', model: '', datetime: '', software: '', artist: '', copyright: '',
+            imageDescription: '', iso: '', focalLength: '', lens: '', keywords: '',
+            rating: 0, userComment: '', orientation: 1, gpsLat: 0, gpsLon: 0
+          });
+          showToast('EXIF entfernt');
+        }
+      };
+
+      const saveTemplate = () => {
+        const name = prompt('Template-Name:');
+        if (name) {
+          setTemplates([...templates, {
+            name: name.trim(),
+            artist: exif.artist,
+            copyright: exif.copyright,
+            keywords: exif.keywords
+          }]);
+          showToast('Template gespeichert');
+        }
+      };
+
+      const applyTemplate = (tpl) => {
+        setExif({...exif, artist: tpl.artist, copyright: tpl.copyright, keywords: tpl.keywords});
+        showToast('Template angewendet');
+      };
+
+      const exportJSON = () => {
+        const json = JSON.stringify(exif, null, 2);
+        const blob = new Blob([json], {type: 'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'exif.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('JSON exportiert');
+      };
+
+      return (
+        <div className="max-w-7xl mx-auto">
+          {/* Toast */}
+          {toast && (
+            <div className="fixed top-4 right-4 bg-blue-500 text-white px-4 py-3 rounded-lg shadow-lg z-50">
+              {toast}
+            </div>
+          )}
+          
+          {/* Loading Overlay */}
+          {loading && (
+            <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-40">
+              <div className="bg-gray-900 p-6 rounded-xl border border-white/20">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-3"></div>
+                <div className="text-white">Verarbeite...</div>
+              </div>
+            </div>
+          )}
+
+          <div className="text-center mb-6">
+            <h1 className="text-4xl font-bold text-white mb-2 flex items-center justify-center gap-3">
+              <Camera size={40} />
+              EXIF Editor Pro
+            </h1>
+            <p className="text-gray-300">Vollständige Metadaten-Bearbeitung</p>
+          </div>
+
+          {files.length === 0 ? (
+            <div 
+              className="border-2 border-dashed border-white/30 rounded-3xl p-16 cursor-pointer hover:border-white/50 transition-colors"
+              onClick={() => fileRef.current.click()}
+            >
+              <input 
+                ref={fileRef} 
+                type="file" 
+                multiple 
+                accept="image/*" 
+                onChange={(e) => handleUpload(e.target.files)} 
+                className="hidden" 
+              />
+              <div className="flex flex-col items-center">
+                <Upload size={64} className="text-white/50 mb-4" />
+                <h2 className="text-2xl text-white mb-2">Bilder hochladen</h2>
+                <p className="text-gray-400">Klicken zum Auswählen</p>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Linke Spalte */}
+              <div className="space-y-4">
+                <div className="glass rounded-2xl p-4">
+                  <div className="flex justify-between items-center mb-3">
+                    <h3 className="text-white font-semibold">Vorschau</h3>
+                    <button 
+                      onClick={() => {setFiles([]); setPreview(null); URL.revokeObjectURL(preview);}} 
+                      className="text-red-400 hover:text-red-300"
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  </div>
+                  {preview && <img src={preview} alt="Preview" className="w-full rounded-lg max-h-96 object-contain" />}
+                  {files[currentIndex] && (
+                    <p className="text-sm text-gray-300 mt-2 truncate">{files[currentIndex].name}</p>
+                  )}
+                </div>
+
+                {files.length > 1 && (
+                  <div className="glass rounded-2xl p-4">
+                    <h3 className="text-white font-semibold mb-3">Dateien ({files.length})</h3>
+                    <div className="space-y-2 max-h-48 overflow-y-auto">
+                      {files.map((f, i) => (
+                        <button
+                          key={i}
+                          onClick={() => {setCurrentIndex(i); loadFile(f);}}
+                          className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
+                            i === currentIndex 
+                              ? 'bg-blue-500/30 text-white' 
+                              : 'bg-white/5 text-gray-300 hover:bg-white/10'
+                          }`}
+                        >
+                          {f.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="glass rounded-2xl p-4">
+                  <div className="flex justify-between items-center mb-3">
+                    <h3 className="text-white font-semibold">Templates</h3>
+                    <button 
+                      onClick={saveTemplate}
+                      className="text-xs px-3 py-1 bg-green-500/20 text-green-300 rounded hover:bg-green-500/30"
+                    >
+                      + Neu
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {templates.map((t, i) => (
+                      <div key={i} className="flex gap-2">
+                        <button
+                          onClick={() => applyTemplate(t)}
+                          className="flex-1 text-left px-3 py-2 bg-white/5 hover:bg-white/10 rounded text-sm text-gray-300"
+                        >
+                          {t.name}
+                        </button>
+                        <button
+                          onClick={() => setTemplates(templates.filter((_, idx) => idx !== i))}
+                          className="px-2 bg-red-600/20 text-red-300 rounded"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="glass rounded-2xl p-4 space-y-2">
+                  <h3 className="text-white font-semibold mb-2">Werkzeuge</h3>
+                  <button onClick={copyExif} className="w-full bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 py-2 rounded flex items-center justify-center gap-2">
+                    <Copy size={16} />
+                    Kopieren
+                  </button>
+                  <button onClick={pasteExif} className="w-full bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 py-2 rounded flex items-center justify-center gap-2">
+                    <Download size={16} />
+                    Einfügen
+                  </button>
+                  <button onClick={removeExif} className="w-full bg-red-500/20 hover:bg-red-500/30 text-red-300 py-2 rounded flex items-center justify-center gap-2">
+                    <Trash2 size={16} />
+                    EXIF entfernen
+                  </button>
+                  <button onClick={exportJSON} className="w-full bg-green-500/20 hover:bg-green-500/30 text-green-300 py-2 rounded flex items-center justify-center gap-2">
+                    <FileImage size={16} />
+                    JSON Export
+                  </button>
+                </div>
+              </div>
+
+              {/* Rechte Spalte */}
+              <div className="lg:col-span-2 space-y-4">
+                <div className="glass rounded-2xl overflow-hidden">
+                  <div className="flex border-b border-white/20">
+                    {['basic', 'copyright', 'gps', 'camera', 'advanced'].map(t => (
+                      <button
+                        key={t}
+                        onClick={() => setTab(t)}
+                        className={`flex-1 px-4 py-3 text-sm font-medium ${
+                          tab === t 
+                            ? 'bg-blue-500/30 text-white border-b-2 border-blue-400' 
+                            : 'text-gray-300 hover:bg-white/5'
+                        }`}
+                      >
+                        {t === 'basic' ? 'Basis' : t === 'copyright' ? 'Copyright' : t === 'gps' ? 'GPS' : t === 'camera' ? 'Kamera' : 'Erweitert'}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="p-6">
+                    {tab === 'basic' && (
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-sm text-gray-300 mb-2">Hersteller</label>
+                            <input 
+                              value={exif.make} 
+                              onChange={(e) => updateField('make', e.target.value)}
+                              className="w-full px-3 py-2 bg-white/5 border border-white/20 rounded-lg text-white"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm text-gray-300 mb-2">Modell</label>
+                            <input 
+                              value={exif.model} 
+                              onChange={(e) => updateField('model', e.target.value)}
+                              className="w-full px-3 py-2 bg-white/5 border border-white/20 rounded-lg text-white"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-sm text-gray-300 mb-2">Datum</label>
+                          <input 
+                            value={exif.datetime} 
+                            onChange={(e) => updateField('datetime', e.target.value)}
+                            className="w-full px-3 py-2 bg-white/5 border border-white/20 rounded-lg text-white"
+                            placeholder="YYYY:MM:DD HH:MM:SS"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm text-gray-300 mb-2">Beschreibung</label>
+                          <textarea 
+                            value={exif.imageDescription} 
+                            onChange={(e) => updateField('imageDescription', e.target.value)}
+                            className="w-full px-3 py-2 bg-white/5 border border-white/20 rounded-lg text-white"
+                            rows="3"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {tab === 'copyright' && (
+                      <div className="space-y-4">
+                        <div>
+                          <label className="block text-sm text-gray-300 mb-2">Künstler</label>
+                          <input 
+                            value={exif.artist} 
+                            onChange={(e) => updateField('artist', e.target.value)}
+                            className="w-full px-3 py-2 bg-white/5 border border-white/20 rounded-lg text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm text-gray-300 mb-2">Copyright</label>
+                          <input 
+                            value={exif.copyright} 
+                            onChange={(e) => updateField('copyright', e.target.value)}
+                            className="w-full px-3 py-2 bg-white/5 border border-white/20 rounded-lg text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm text-gray-300 mb-2">Keywords</label>
+                          <input 
+                            value={exif.keywords} 
+                            onChange={(e) => updateField('keywords', e.target.value)}
+                            className="w-full px-3 py-2 bg-white/5 border border-white/20 rounded-lg text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm text-gray-300 mb-2">Bewertung (0-5)</label>
+                          <input 
+                            type="number"
+                            min="0"
+                            max="5"
+                            value={exif.rating} 
+                            onChange={(e) => updateField('rating', Math.min(5, Math.max(0, parseInt(e.target.value) || 0)))}
+                            className="w-full px-3 py-2 bg-white/5 border border-white/20 rounded-lg text-white"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {tab === 'gps' && (
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-sm text-gray-300 mb-2">Latitude</label>
+                            <input 
+                              type="number"
+                              step="0.000001"
+                              min="-90"
+                              max="90"
+                              value={exif.gpsLat} 
+                              onChange={(e) => updateField('gpsLat', parseFloat(e.target.value) || 0)}
+                              className="w-full px-3 py-2 bg-white/5 border border-white/20 rounded-lg text-white"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm text-gray-300 mb-2">Longitude</label>
+                            <input 
+                              type="number"
+                              step="0.000001"
+                              min="-180"
+                              max="180"
+                              value={exif.gpsLon} 
+                              onChange={(e) => updateField('gpsLon', parseFloat(e.target.value) || 0)}
+                              className="w-full px-3 py-2 bg-white/5 border border-white/20 rounded-lg text-white"
+                            />
+                          </div>
+                        </div>
+                        {(exif.gpsLat !== 0 || exif.gpsLon !== 0) && (
+                          <a 
+                            href={`https://www.google.com/maps?q=${exif.gpsLat},${exif.gpsLon}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 text-blue-300 hover:text-blue-200"
+                          >
+                            <MapPin size={16} />
+                            In Google Maps öffnen
+                          </a>
+                        )}
+                      </div>
+                    )}
+
+                    {tab === 'camera' && (
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-sm text-gray-300 mb-2">ISO</label>
+                            <input 
+                              type="number"
+                              min="0"
+                              value={exif.iso} 
+                              onChange={(e) => updateField('iso', e.target.value)}
+                              className="w-full px-3 py-2 bg-white/5 border border-white/20 rounded-lg text-white"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm text-gray-300 mb-2">Brennweite (mm)</label>
+                            <input 
+                              type="number"
+                              min="0"
+                              value={exif.focalLength} 
+                              onChange={(e) => updateField('focalLength', e.target.value)}
+                              className="w-full px-3 py-2 bg-white/5 border border-white/20 rounded-lg text-white"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-sm text-gray-300 mb-2">Objektiv</label>
+                          <input 
+                            value={exif.lens} 
+                            onChange={(e) => updateField('lens', e.target.value)}
+                            className="w-full px-3 py-2 bg-white/5 border border-white/20 rounded-lg text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm text-gray-300 mb-2">Software</label>
+                          <input 
+                            value={exif.software} 
+                            onChange={(e) => updateField('software', e.target.value)}
+                            className="w-full px-3 py-2 bg-white/5 border border-white/20 rounded-lg text-white"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {tab === 'advanced' && (
+                      <div className="space-y-4">
+                        <div>
+                          <label className="block text-sm text-gray-300 mb-2">Ausrichtung</label>
+                          <select 
+                            value={exif.orientation} 
+                            onChange={(e) => updateField('orientation', e.target.value)}
+                            className="w-full px-3 py-2 bg-white/5 border border-white/20 rounded-lg text-white"
+                          >
+                            <option value="1">1 - Normal</option>
+                            <option value="3">3 - 180°</option>
+                            <option value="6">6 - 90° CW</option>
+                            <option value="8">8 - 90° CCW</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-sm text-gray-300 mb-2">Kommentar</label>
+                          <textarea 
+                            value={exif.userComment} 
+                            onChange={(e) => updateField('userComment', e.target.value)}
+                            className="w-full px-3 py-2 bg-white/5 border border-white/20 rounded-lg text-white"
+                            rows="4"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <button 
+                    onClick={saveImage}
+                    disabled={loading}
+                    className="bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white font-semibold py-3 px-6 rounded-xl transition-all flex items-center justify-center gap-2"
+                  >
+                    <Save size={20} />
+                    Speichern
+                  </button>
+                  
+                  {files.length > 1 && (
+                    <button 
+                      onClick={batchProcess}
+                      disabled={loading}
+                      className="bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white font-semibold py-3 px-6 rounded-xl transition-all flex items-center justify-center gap-2"
+                    >
+                      <FileImage size={20} />
+                      Batch ({files.length})
+                    </button>
+                  )}
+                  
+                  <button 
+                    onClick={() => fileRef.current.click()}
+                    className="bg-white/10 hover:bg-white/20 text-white font-semibold py-3 px-6 rounded-xl transition-all border border-white/20"
+                  >
+                    Neue Dateien
+                  </button>
+                </div>
+
+                <div className="bg-gradient-to-r from-green-500/10 to-emerald-500/10 border border-green-500/30 rounded-xl p-4">
+                  <h4 className="text-green-300 font-semibold mb-2 flex items-center gap-2">
+                    <Camera size={20} />
+                    Professional EXIF Editor
+                  </h4>
+                  <ul className="text-sm text-green-200 space-y-1">
+                    <li>✓ EXIF-Daten vollständig bearbeiten</li>
+                    <li>✓ GPS-Koordinaten setzen & anzeigen</li>
+                    <li>✓ Batch-Verarbeitung (ZIP)</li>
+                    <li>✓ Template-System</li>
+                    <li>✓ Metadaten kopieren/einfügen</li>
+                    <li>✓ JSON Export</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    ReactDOM.render(<ExifEditor />, document.getElementById('root'));
+  </script>
+</body>
+</html>

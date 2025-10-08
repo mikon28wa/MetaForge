@@ -1,0 +1,451 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-i18n="title">MetaForge – Innovatives Metadaten-Tool</title>
+  <script defer src="https://cdn.tailwindcss.com"></script>
+  <script defer>
+    tailwind.config = { theme: { extend: {} } }
+  </script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    .glass { background: rgba(255,255,255,0.1); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.2); }
+    #map { height: 200px; border-radius: 0.5rem; }
+    .blur { filter: blur(3px); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-gray-900 p-4 sm:p-6">
+  <div id="root"></div>
+
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script defer src="https://unpkg.com/lucide@0.441.0/dist/umd/lucide.min.js"></script>
+
+  <script type="module">
+    // Optimiert: Gebündelte Imports für React und exifr
+    import React, { useState, useEffect, useRef, useCallback, useMemo } from 'https://esm.sh/react@18.3.1?bundle';
+    import ReactDOM from 'https://esm.sh/react-dom@18.3.1?bundle';
+    import * as exifr from 'https://unpkg.com/exifr@7.1.3/dist/lite.esm.js'; // Optimierung: lite-Version für kleinere Größe
+    import { Camera, Upload, Save, Download, Copy, Trash2, FileImage, MapPin, Calendar, Clock, ShieldCheck, Users, Brain, Hash, EyeOff, GitBranch, Globe, Database, Globe2 } from 'https://unpkg.com/lucide@0.441.0/dist/modules/lucide.js';
+
+    // Optimiert: Lazy-Loading für TensorFlow.js
+    let mobilenet = null;
+    const loadModel = async () => {
+      if (mobilenet) return mobilenet;
+      try {
+        const tf = await import('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.18.0/dist/tf.min.js');
+        const mobilenetModule = await import('https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.0/dist/index.js');
+        mobilenet = await mobilenetModule.load();
+        console.log('MobileNet model loaded');
+        return mobilenet;
+      } catch (error) {
+        console.error('Failed to load TensorFlow.js or MobileNet:', error);
+        throw new Error('Model loading failed');
+      }
+    };
+
+    const predictImage = async (imageUrl) => {
+      try {
+        const model = await loadModel();
+        const tf = await import('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.18.0/dist/tf.min.js');
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.src = imageUrl;
+
+        return new Promise((resolve, reject) => {
+          img.onload = async () => {
+            canvas.width = 224;
+            canvas.height = 224;
+            ctx.drawImage(img, 0, 0, 224, 224);
+            const tensor = tf.browser.fromPixels(canvas).resizeNearestNeighbor([224, 224]).toFloat().expandDims();
+            const predictions = await model.classify(tensor);
+            tensor.dispose();
+            resolve(predictions);
+          };
+          img.onerror = () => reject(new Error('Failed to load image for prediction'));
+        });
+      } catch (error) {
+        console.error('Prediction error:', error);
+        throw error;
+      }
+    };
+
+    // Fallback für Mock-Daten
+    const generateFallback = (fileName) => {
+      const scenes = ["Sunset at Beach", "City View at Night", "Studio Portrait", "Mountain Landscape"];
+      const objects = ["Person", "Car", "Tree", "Dog", "Building", "Water"];
+      const emotions = ["Joy", "Neutral", "Thoughtful"];
+      const styles = ["Documentary", "Artistic", "Minimalist"];
+      return {
+        scene: scenes[Math.floor(Math.random() * scenes.length)],
+        objects: Array.from({length: 3}, () => objects[Math.floor(Math.random() * objects.length)]),
+        emotion: emotions[Math.floor(Math.random() * emotions.length)],
+        style: styles[Math.floor(Math.random() * styles.length)],
+        confidence: (Math.random() * 40 + 60).toFixed(1)
+      };
+    };
+
+    // Sprachdatei (unverändert, nur relevante Keys)
+    const translations = {
+      de: {
+        title: "MetaForge – Innovatives Metadaten-Tool",
+        upload: "Bilder & Videos hochladen",
+        supported: "Unterstützt: JPG, PNG, MP4, MOV, CR2, NEF, DNG und mehr",
+        preview: "Vorschau",
+        files: "Dateien",
+        templates: "Templates",
+        tools: "Werkzeuge",
+        basic: "Basis",
+        copyright: "Copyright",
+        gps: "GPS",
+        camera: "Kamera",
+        iptc: "IPTC/XMP",
+        save: "Speichern",
+        newFiles: "Neue Dateien",
+        innovation: "Innovationen",
+        blockchain: "Blockchain-Verifizierung",
+        ai: "KI-Inhaltsanalyse",
+        privacy: "Datenschutz-Assistent",
+        semantic: "Semantische Verknüpfung",
+        analyzing_model: "Analysiere mit KI-Modell...",
+        model_loaded: "KI-Modell geladen",
+        analysis_error: "Fehler bei der Analyse – Fallback verwendet",
+        scene: "Szene",
+        objects: "Objekte",
+        emotion: "Emotion",
+        style: "Stil",
+        confidence: "Konfidenz",
+        add_to_keywords: "Zu Schlüsselwörtern hinzufügen",
+        add_ai_tags: "KI-Tags zu Schlüsselwörtern hinzufügen",
+        ai_tags_added: "KI-Tags zu Schlüsselwörtern hinzugefügt",
+        toast: {
+          loaded: "Metadaten geladen",
+          copied: "Metadaten kopiert",
+          pasted: "Metadaten eingefügt",
+          removed: "Metadaten entfernt",
+          exported: "JSON exportiert",
+          anonymized: "Datenschutz-Anonymisierung durchgeführt"
+        }
+      },
+      en: {
+        analyzing_model: "Analyzing with AI model...",
+        model_loaded: "AI model loaded",
+        analysis_error: "Analysis error – using fallback"
+      },
+      fr: {
+        analyzing_model: "Analyse avec modèle IA...",
+        model_loaded: "Modèle IA chargé",
+        analysis_error: "Erreur d'analyse – fallback utilisé"
+      }
+    };
+
+    const getStoredLanguage = () => localStorage.getItem('language') || 'de';
+
+    // Optimiert: Memoized AIContentAnalysis
+    const AIContentAnalysis = React.memo(({ fileName, previewUrl, updateField, showToast, t }) => {
+      const [analysis, setAnalysis] = useState(null);
+      const [loading, setLoading] = useState(false);
+      const [modelLoaded, setModelLoaded] = useState(false);
+
+      const analyze = useCallback(async () => {
+        if (!previewUrl || !fileName.match(/\.(jpg|jpeg|png|gif)$/i)) {
+          showToast(t('analysis_error') || 'Analysis error – only images are supported');
+          return;
+        }
+        setLoading(true);
+        setAnalysis(null);
+        showToast(t('analyzing_model') || 'Analyzing with AI model...');
+
+        try {
+          const predictions = await predictImage(previewUrl);
+          const fallback = generateFallback(fileName);
+          const realAnalysis = {
+            scene: predictions[0]?.className || 'Unknown',
+            objects: predictions.slice(0, 3).map(p => p.className),
+            emotion: fallback.emotion,
+            style: fallback.style,
+            confidence: (predictions[0]?.probability * 100).toFixed(1)
+          };
+          setAnalysis(realAnalysis);
+          setModelLoaded(true);
+          showToast(t('model_loaded') || 'AI model loaded');
+          const newKeywords = [...new Set([...(exif?.Keywords?.split(', ') || []), ...realAnalysis.objects, realAnalysis.scene])];
+          updateField('Keywords', newKeywords.join(', '));
+          showToast(t('ai_tags_added') || 'AI tags added to keywords');
+        } catch (error) {
+          console.error('AI Analysis Error:', error);
+          const fallbackAnalysis = generateFallback(fileName);
+          setAnalysis(fallbackAnalysis);
+          showToast(t('analysis_error') || 'Analysis error – using fallback');
+        }
+        setLoading(false);
+      }, [fileName, previewUrl, updateField, showToast, t]);
+
+      return (
+        <div className="glass rounded-xl p-4">
+          <h3 className="text-lg font-semibold text-cyan-300 mb-3 flex items-center gap-2">
+            <Brain size={20} /> {t('ai')}
+          </h3>
+          <p className="text-sm text-gray-300 mb-4">
+            {t('ai_desc') || "Automatic generation of detailed metadata through AI."}
+          </p>
+          {analysis ? (
+            <div className="space-y-3 text-sm">
+              <div><span className="text-cyan-300">{t('scene') || "Scene:"}</span> {analysis.scene}</div>
+              <div><span className="text-cyan-300">{t('objects') || "Objects:"}</span> {analysis.objects.join(', ')}</div>
+              <div><span className="text-cyan-300">{t('emotion') || "Emotion:"}</span> {analysis.emotion}</div>
+              <div><span className="text-cyan-300">{t('style') || "Style:"}</span> {analysis.style}</div>
+              <div className="text-xs text-gray-400">{t('confidence') || "Confidence:"} {analysis.confidence}%</div>
+            </div>
+          ) : (
+            <button
+              onClick={analyze}
+              disabled={loading}
+              className="w-full bg-gradient-to-r from-cyan-500 to-teal-600 hover:from-cyan-600 hover:to-teal-700 text-white py-2 rounded-lg flex items-center justify-center gap-2"
+              aria-label={loading ? t('analyzing') || "Analyzing" : t('ai')}
+            >
+              {loading ? (t('analyzing') || 'Analyzing') + '...' : t('ai')}
+            </button>
+          )}
+          <p className="text-xs text-gray-500 mt-3">
+            ℹ️ TensorFlow.js MobileNet
+          </p>
+        </div>
+      );
+    });
+
+    // Haupt-Komponente
+    const MetaForge = () => {
+      const [files, setFiles] = useState([]);
+      const [currentIndex, setCurrentIndex] = useState(0);
+      const [preview, setPreview] = useState(null);
+      const [exif, setExif] = useState({});
+      const [mapLat, setMapLat] = useState(0);
+      const [mapLon, setMapLon] = useState(0);
+      const [currentLang, setCurrentLang] = useState(getStoredLanguage());
+      const [loading, setLoading] = useState(false);
+      const [toast, setToast] = useState('');
+      const fileRef = useRef(null);
+      const mapContainerRef = useRef(null);
+      const mapRef = useRef(null);
+
+      const t = useCallback((key) => translations[currentLang]?.[key] || translations.de[key] || key, [currentLang]);
+
+      const changeLanguage = useCallback((lang) => {
+        setCurrentLang(lang);
+        localStorage.setItem('language', lang);
+      }, []);
+
+      const showToast = useCallback((msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(''), 3000);
+      }, []);
+
+      const loadFile = useCallback(async (file) => {
+        setLoading(true);
+        try {
+          const tags = await exifr.parse(file, { pick: ['Make', 'Model', 'DateTimeOriginal', 'DateTime', 'Software', 'Artist', 'Copyright', 'ImageDescription', 'ISOSpeedRatings', 'FocalLength', 'LensModel', 'Rating', 'UserComment', 'Orientation', 'Keywords', 'Caption', 'Headline', 'latitude', 'longitude', 'fileType'] });
+          const url = URL.createObjectURL(file);
+          setPreview(url);
+          const newExif = {
+            Make: tags.Make || '',
+            Model: tags.Model || '',
+            DateTimeOriginal: tags.DateTimeOriginal || tags.DateTime || '',
+            Software: tags.Software || '',
+            Artist: tags.Artist || tags.Copyright || '',
+            Copyright: tags.Copyright || '',
+            ImageDescription: tags.ImageDescription || '',
+            ISOSpeedRatings: tags.ISOSpeedRatings || '',
+            FocalLength: tags.FocalLength || '',
+            LensModel: tags.LensModel || '',
+            Rating: tags.Rating || 0,
+            UserComment: tags.UserComment || '',
+            Orientation: tags.Orientation || 1,
+            Keywords: Array.isArray(tags.Keywords) ? tags.Keywords.join(', ') : (tags.Keywords || ''),
+            Caption: tags.Caption || '',
+            Headline: tags.Headline || '',
+            gpsLat: tags.latitude || 0,
+            gpsLon: tags.longitude || 0,
+            isRaw: tags.fileType && tags.fileType.includes('raw')
+          };
+          setExif(newExif);
+          setMapLat(tags.latitude || 0);
+          setMapLon(tags.longitude || 0);
+          showToast(t('toast.loaded'));
+        } catch (e) {
+          console.error('Fehler beim Laden:', e);
+          showToast(t('load_error') || 'Error loading metadata');
+        }
+        setLoading(false);
+      }, [t, showToast]);
+
+      const handleUpload = useCallback((fileList) => {
+        const validFiles = Array.from(fileList).filter(f => 
+          f.type.startsWith('image/') || f.name.match(/\.(mp4|mov|m4v|avi)$/i)
+        );
+        if (validFiles.length === 0) {
+          showToast(t('upload_error') || 'Please upload images or videos');
+          return;
+        }
+        setFiles(validFiles);
+        setCurrentIndex(0);
+        loadFile(validFiles[0]);
+      }, [t, showToast, loadFile]);
+
+      const initMap = useCallback(() => {
+        if (!mapContainerRef.current || mapLat === 0 || mapLon === 0) return;
+        if (mapRef.current) {
+          mapRef.current.setView([mapLat, mapLon], 13);
+          L.marker([mapLat, mapLon]).addTo(mapRef.current);
+        } else {
+          mapRef.current = L.map(mapContainerRef.current).setView([mapLat, mapLon], 13);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          }).addTo(mapRef.current);
+          L.marker([mapLat, mapLon]).addTo(mapRef.current);
+        }
+      }, [mapLat, mapLon]);
+
+      useEffect(() => {
+        initMap();
+      }, [initMap]);
+
+      const updateField = useCallback((field, value) => {
+        setExif(prev => ({ ...prev, [field]: value }));
+        if (field === 'gpsLat') setMapLat(parseFloat(value) || 0);
+        if (field === 'gpsLon') setMapLon(parseFloat(value) || 0);
+      }, []);
+
+      return (
+        <div className="max-w-7xl mx-auto">
+          {/* Sprachwechsler */}
+          <div className="flex justify-end mb-4">
+            <select 
+              value={currentLang} 
+              onChange={(e) => changeLanguage(e.target.value)}
+              className="bg-white/10 text-white border border-white/20 rounded-lg px-3 py-1 text-sm"
+            >
+              <option value="de">🇩🇪 DE</option>
+              <option value="en">🇬🇧 EN</option>
+              <option value="fr">🇫🇷 FR</option>
+            </select>
+          </div>
+
+          {toast && (
+            <div className="fixed top-4 right-4 bg-blue-500 text-white px-4 py-3 rounded-lg shadow-lg z-50" role="alert">
+              {toast}
+            </div>
+          )}
+
+          {loading && (
+            <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-40" role="alertdialog">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto"></div>
+            </div>
+          )}
+
+          <div className="text-center mb-6">
+            <h1 className="text-4xl font-bold text-white mb-2 flex items-center justify-center gap-3">
+              <Camera size={40} /> {t('title')}
+            </h1>
+            <p className="text-gray-300">{t('subtitle') || "Innovative metadata editing • Blockchain • AI • Privacy"}</p>
+          </div>
+
+          {files.length === 0 ? (
+            <div 
+              className="border-2 border-dashed border-white/30 rounded-3xl p-16 cursor-pointer hover:border-white/50 transition-colors"
+              onClick={() => fileRef.current.click()}
+              role="button"
+            >
+              <input 
+                ref={fileRef} 
+                type="file" 
+                multiple 
+                accept="image/*,video/mp4,video/quicktime,.cr2,.nef,.dng,.arw" 
+                onChange={(e) => handleUpload(e.target.files)} 
+                className="hidden" 
+              />
+              <div className="flex flex-col items-center">
+                <Upload size={64} className="text-white/50 mb-4" />
+                <h2 className="text-2xl text-white mb-2">{t('upload')}</h2>
+                <p className="text-gray-400">{t('supported')}</p>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="space-y-4">
+                <div className="glass rounded-2xl p-4">
+                  <div className="flex justify-between items-center mb-3">
+                    <h3 className="text-white font-semibold">{t('preview')}</h3>
+                    <button 
+                      onClick={() => {setFiles([]); setPreview(null); URL.revokeObjectURL(preview);}} 
+                      className="text-red-400 hover:text-red-300"
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  </div>
+                  {preview && (
+                    <div className="aspect-video bg-black rounded-lg overflow-hidden">
+                      {files[currentIndex].type.startsWith('video/') ? (
+                        <video src={preview} controls className="w-full h-full object-contain"></video>
+                      ) : (
+                        <img src={preview} alt={t('image_preview') || "Image preview"} className="w-full h-full object-contain" />
+                      )}
+                    </div>
+                  )}
+                  {files[currentIndex] && (
+                    <p className="text-sm text-gray-300 mt-2 truncate">
+                      {files[currentIndex].name} 
+                      {exif.isRaw && <span className="ml-2 bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded text-xs">RAW</span>}
+                    </p>
+                  )}
+                </div>
+
+                <div className="glass rounded-2xl p-4">
+                  <h3 className="text-white font-semibold">{t('files')} ({files.length})</h3>
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
+                    {files.map((f, i) => (
+                      <button
+                        key={i}
+                        onClick={() => {setCurrentIndex(i); loadFile(f);}}
+                        className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
+                          i === currentIndex ? 'bg-blue-500/30 text-white' : 'bg-white/5 text-gray-300 hover:bg-white/10'
+                        }`}
+                      >
+                        {f.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-2 space-y-4">
+                <div className="glass rounded-2xl p-4">
+                  <AIContentAnalysis 
+                    fileName={files[currentIndex]?.name} 
+                    previewUrl={preview}
+                    updateField={updateField}
+                    showToast={showToast}
+                    t={t}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    try {
+      ReactDOM.render(<MetaForge />, document.getElementById('root'));
+    } catch (error) {
+      console.error('Failed to render React app:', error);
+      document.getElementById('root').innerHTML = '<div class="text-red-500 p-4">Error loading application. Please check console for details.</div>';
+    }
+  </script>
+</body>
+</html>

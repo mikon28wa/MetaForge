@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>MetaForge v41 — Metadaten-Editor (All-in-One)</title>
+  <meta name="description" content="MetaForge v41 — EXIF/XMP-ähnliche Metadatenverwaltung mit Kategorien, Stapelverarbeitung, ZIP-Export, KI-Analyse und Blockchain-Hash. Vollständig in einer HTML-Datei." />
+  <meta name="robots" content="index,follow" />
+  <link rel="canonical" href="https://example.org/metaforge-v41" />
+
+  <!-- JSON-LD für SEO -->
+  <script type="application/ld+json">
+  {
+    "@context":"https://schema.org",
+    "@type":"SoftwareApplication",
+    "name":"MetaForge v41",
+    "applicationCategory":"MultimediaApplication",
+    "operatingSystem":"Any",
+    "description":"EXIF-Editor mit Kategorien, Batch, ZIP-Export, KI & Blockchain in einer HTML-Datei."
+  }
+  </script>
+
+  <!-- Styles -->
+  <style>
+    :root{
+      --bg1:#0e1422;--bg2:#0b1221;--text:#e5ecff;--muted:#9ca3af;
+      --card:rgba(255,255,255,.06);--card-bd:rgba(255,255,255,.08);
+      --accent:#3b82f6;--accent2:#f59e0b;--good:#10b981;--bad:#ef4444;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:28px}
+    .container{max-width:1280px;margin:0 auto}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+    h1{font-size:28px;margin:0}
+    .muted{color:var(--muted)}
+    .card{background:var(--card);border:1px solid var(--card-bd);border-radius:14px;padding:16px}
+    .row{display:flex;gap:10px;align-items:center}
+    .grid{display:grid;grid-template-columns:1.3fr .7fr;gap:16px}
+    @media (max-width:1100px){.grid{grid-template-columns:1fr}}
+    .btn{display:inline-flex;gap:8px;align-items:center;justify-content:center;padding:10px 14px;border:none;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
+    .btn.ghost{background:transparent;border:1px solid var(--card-bd)}
+    .btn.alt{background:var(--accent2)}
+    .btn.bad{background:var(--bad)}
+    .btn.good{background:var(--good)}
+    .toolbar{display:flex;flex-wrap:wrap;gap:8px}
+    .upload{border:2px dashed var(--card-bd);border-radius:14px;padding:24px;text-align:center;background:rgba(255,255,255,.04);cursor:pointer}
+    .upload.drag{border-color:#60a5fa}
+    input[type=file]{display:none}
+    .preview{width:100%;height:auto;border-radius:10px;background:#000;display:block;object-fit:contain}
+    .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+    .thumb{border:1px solid var(--card-bd);border-radius:10px;overflow:hidden;cursor:pointer}
+    .thumb>img{display:block;width:100%;height:80px;object-fit:cover}
+    .active-thumb{outline:3px solid var(--accent)}
+    .pill{display:inline-block;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--card-bd);font-size:13px}
+    .cats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    @media (max-width:900px){.cats{grid-template-columns:1fr 1fr}}
+    .cat{padding:14px;border-radius:12px;border:1px solid var(--card-bd);background:rgba(255,255,255,.04);text-align:left;cursor:pointer}
+    .cat:hover{border-color:#60a5fa}
+    .cat h4{margin:0 0 6px 0}
+    .kv{display:grid;grid-template-columns:120px 1fr;gap:8px;align-items:center;margin-bottom:8px}
+    .kv label{font-size:13px;color:var(--muted)}
+    .kv input,.kv textarea, .kv select{width:100%;padding:9px;border:none;border-radius:8px;background:rgba(255,255,255,.06);color:var(--text)}
+    textarea{min-height:86px;resize:vertical}
+    .section-title{margin:8px 0 10px;font-weight:800}
+    .toast{position:fixed;top:16px;right:16px;background:#2563eb;color:#fff;padding:12px 14px;border-radius:10px;opacity:0;transition:.25s;z-index:10000}
+    .toast.show{opacity:1}
+    dialog{border:none;border-radius:14px;padding:0;max-width:720px;width:95%;background:linear-gradient(180deg,#10192c,#0c1222);color:var(--text)}
+    .modal-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--card-bd)}
+    .modal-body{padding:16px;max-height:70vh;overflow:auto}
+    .modal-foot{padding:12px 16px;border-top:1px solid var(--card-bd);display:flex;gap:8px;justify-content:flex-end}
+    .progress{height:10px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+    .progress>span{display:block;height:100%;background:var(--accent);width:0%}
+    .mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace}
+    footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+  </style>
+
+  <!-- Libs: piexif, exifr, JSZip (deferred/async) -->
+  <script src="https://cdn.jsdelivr.net/npm/piexifjs@1.0.6/piexif.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
+  <!-- exifr wird dynamisch importiert (ESM) -->
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>MetaForge v41</h1>
+        <div class="muted">Kategorisierte Metadaten • Pro: Stapelverarbeitung + ZIP • KI & Blockchain</div>
+      </div>
+      <div class="toolbar">
+        <button id="btnFree" class="btn">Free</button>
+        <button id="btnPro" class="btn alt">Pro</button>
+        <button id="btnReset" class="btn ghost">Reset</button>
+      </div>
+    </header>
+
+    <!-- Upload -->
+    <section id="uploadCard" class="card">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <div class="pill" id="modePill">Modus: —</div>
+        </div>
+        <div class="muted">alles clientseitig • keine Server-Uploads</div>
+      </div>
+      <div class="upload" id="uploadZone" tabindex="0" role="button" aria-label="Bilder hierher ziehen oder klicken">
+        <div style="font-size:38px">📤</div>
+        <div id="uploadText">Klicke oder ziehe <strong>Bilder</strong> hierher (JPG/PNG/RAW)</div>
+        <div class="muted" style="margin-top:6px" id="multiHint">Free: Einzelbild · Pro: Mehrfachauswahl + Stapel</div>
+        <input id="fileInput" type="file" accept="image/*" />
+      </div>
+    </section>
+
+    <section id="editorGrid" class="grid" style="margin-top:16px;display:none">
+      <main>
+        <!-- Preview + Tools -->
+        <section class="card" id="previewCard">
+          <div class="row" style="justify-content:space-between;align-items:flex-start;">
+            <div>
+              <div class="section-title">Vorschau</div>
+              <img id="previewImg" class="preview" src="" width="1200" height="800" alt="Bildvorschau" loading="lazy" decoding="async" />
+              <div class="muted" style="margin-top:6px">Datei: <span id="fileName">—</span> • Größe: <span id="fileSize">—</span></div>
+            </div>
+            <aside style="min-width:280px;max-width:360px">
+              <div class="section-title">Aktionen</div>
+              <div class="toolbar" style="margin-bottom:8px">
+                <button id="btnSave" class="btn good">💾 Speichern (EXIF einbetten)</button>
+                <button id="btnDownload" class="btn">⬇️ Nur herunterladen</button>
+                <button id="btnDownscale" class="btn ghost">🪄 Downscale 1600px</button>
+                <button id="btnHash" class="btn ghost">⛓️ Hash</button>
+                <button id="btnAI" class="btn alt pro-only">🧠 KI</button>
+              </div>
+              <div class="section-title">Metadaten-Kategorien</div>
+              <div class="cats">
+                <button class="cat" data-cat="technical"><h4>Technische Daten</h4><div class="muted">Datum, Kamera, Objektiv, Blende, ISO, Brennweite, Auflösung</div></button>
+                <button class="cat" data-cat="location"><h4>Ortsdaten</h4><div class="muted">GPS, Stadt, Land (GPS editierbar/entfernbar)</div></button>
+                <button class="cat" data-cat="description"><h4>Beschreibung</h4><div class="muted">Titel, Beschreibung/Caption, Stichwörter</div></button>
+                <button class="cat" data-cat="rights"><h4>Rechte & Lizenz</h4><div class="muted">Urheber, Copyright, Credit, Lizenz, Kontakt</div></button>
+                <button class="cat pro-only" data-cat="compliance"><h4>Compliance & Ethik</h4><div class="muted">Personen/Model Releases, Redaktionshinweise, Lizenzcode</div></button>
+                <button class="cat pro-only" data-cat="auth"><h4>Authentizität & KI</h4><div class="muted">Provenienz, KI-Flags, Prompt, Blockchain, Signatur</div></button>
+              </div>
+              <div class="section-title pro-only">Stapelverarbeitung</div>
+              <div class="toolbar pro-only">
+                <button id="btnBatch" class="btn">🧺 Stapel öffnen</button>
+                <button id="btnExportZip" class="btn alt">📦 ZIP exportieren</button>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- Thumbnails (Pro + bei mehreren Dateien) -->
+        <section id="thumbCard" class="card" style="display:none">
+          <div class="section-title">Bilder</div>
+          <div class="thumbs" id="thumbs"></div>
+        </section>
+
+        <!-- Logs -->
+        <section class="card">
+          <div class="section-title">Protokoll</div>
+          <div id="log" class="muted" style="max-height:220px;overflow:auto"></div>
+        </section>
+      </main>
+
+      <aside>
+        <section class="card">
+          <div class="section-title">Zusammenfassung</div>
+          <div id="summary" class="muted">Noch keine Datei.</div>
+          <hr style="border:none;border-top:1px solid var(--card-bd);margin:10px 0" />
+          <div class="section-title">Historie</div>
+          <div id="history" class="muted" style="max-height:260px;overflow:auto"></div>
+        </section>
+      </aside>
+    </section>
+    <footer>MetaForge v41 — lokal, offline, ein Datei. Für SEO-/robots-Tests bitte echte <code>/robots.txt</code> am Server hinterlegen.</footer>
+  </div>
+
+  <!-- Kategorie-Dialog (ein Dialog für alle Kategorien, Inhalte werden dynamisch erzeugt) -->
+  <dialog id="metaDialog" aria-modal="true">
+    <div class="modal-head">
+      <div id="modalTitle" style="font-weight:800">Metadaten</div>
+      <button id="modalClose" class="btn ghost">Schließen</button>
+    </div>
+    <div class="modal-body">
+      <form id="modalForm"></form>
+    </div>
+    <div class="modal-foot">
+      <button id="modalCancel" class="btn ghost">Abbrechen</button>
+      <button id="modalSave" class="btn good">Speichern</button>
+    </div>
+  </dialog>
+
+  <!-- Stapel-Dialog -->
+  <dialog id="batchDialog" aria-modal="true">
+    <div class="modal-head">
+      <div style="font-weight:800">Stapelverarbeitung</div>
+      <button id="batchClose" class="btn ghost">Schließen</button>
+    </div>
+    <div class="modal-body">
+      <div class="section-title">Gemeinsame Felder</div>
+      <div class="kv"><label for="bArtist">Urheber</label><input id="bArtist" placeholder="z.B. Max Mustermann" /></div>
+      <div class="kv"><label for="bCopyright">Copyright</label><input id="bCopyright" placeholder="© 2025 Max Mustermann" /></div>
+      <div class="kv"><label for="bKeywords">Keywords</label><input id="bKeywords" placeholder="kommasepariert" /></div>
+      <div class="kv"><label for="bCity">Stadt</label><input id="bCity" placeholder="z.B. Berlin" /></div>
+      <div class="kv"><label for="bCountry">Land</label><input id="bCountry" placeholder="z.B. Deutschland" /></div>
+      <div class="kv"><label for="bLicense">Lizenz-URL</label><input id="bLicense" placeholder="https://…" /></div>
+      <div class="kv"><label for="bOverwrite">Modus</label>
+        <select id="bOverwrite">
+          <option value="fill">Nur leere Felder füllen</option>
+          <option value="force">Alle überschreiben</option>
+        </select>
+      </div>
+      <div class="section-title">Fortschritt</div>
+      <div class="progress"><span id="batchProgress"></span></div>
+    </div>
+    <div class="modal-foot">
+      <button id="batchApply" class="btn good">Auf alle anwenden</button>
+    </div>
+  </dialog>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status"></div>
+
+  <!-- Inline robots.txt (nur für lokale Lighthouse-Checks, am Server echte Datei anlegen) -->
+  <script id="robots-txt" type="text/plain">
+User-agent: *
+Allow: /
+  </script>
+
+  <!-- App-Script -->
+  <script>
+  (()=>{'use strict';
+
+    // ---------- State ----------
+    const state = {
+      mode: null,                       // 'free' | 'pro'
+      files: [],                        // [{file, dataUrl, exif, meta, name, size}]
+      current: -1,                      // index in files
+      ai: { loaded:false, model:null }, // TF model
+      // alle Felder zentral in meta je Bild (flach)
+      fieldDefs: {
+        // Technik
+        DateTimeOriginal: { label:'Aufnahmedatum' },
+        Make: { label:'Kamera (Make)' },
+        Model: { label:'Kamera (Model)' },
+        LensModel: { label:'Objektiv' },
+        FNumber: { label:'Blende (FNumber)' },
+        ISO: { label:'ISO' },
+        FocalLength: { label:'Brennweite (mm)' },
+        ImageWidth: { label:'Breite (px)' },
+        ImageHeight: { label:'Höhe (px)' },
+        // Ort
+        GPSLatitude: { label:'GPS Breite' },
+        GPSLongitude:{ label:'GPS Länge' },
+        City: { label:'Stadt' },
+        Country: { label:'Land' },
+        // Beschreibung
+        Title: { label:'Titel/Überschrift' },
+        Caption: { label:'Beschreibung/Caption' },
+        Keywords: { label:'Keywords (CSV)' },
+        // Rechte & Lizenz
+        Artist: { label:'Urheber/Fotograf' },
+        Copyright: { label:'Copyright-Vermerk' },
+        Credit: { label:'Quellenangabe (Credit Line)' },
+        License: { label:'Lizenz-URL' },
+        ContactEmail: { label:'E-Mail' },
+        ContactPhone: { label:'Telefon' },
+        // Compliance & Ethik (Pro)
+        ModelReleases: { label:'Personen/Model Releases' },
+        EditorInstructions: { label:'Anweisungen Redakteur' },
+        LicenseCode: { label:'Lizenz-Code (maschinell)' },
+        // Authentizität & KI (Pro)
+        Provenance: { label:'Provenienz/C2PA' },
+        AIGenerated: { label:'KI generiert? (true/false)' },
+        AIEdited: { label:'KI bearbeitet? (true/false)' },
+        AIPrompt: { label:'Prompt-Daten' },
+        BlockchainHash: { label:'Blockchain-Registrierungs-Hash' },
+        DigitalSignature: { label:'Digitale Signatur' }
+      }
+    };
+
+    // ---------- DOM helpers ----------
+    const $ = id => document.getElementById(id);
+    const log = (m) => {
+      const t = new Date().toLocaleTimeString();
+      const el = $('log');
+      el.innerHTML = `<div>[${t}] ${m}</div>` + el.innerHTML;
+    };
+    const toast = (msg, ms=2200) => {
+      const t=$('toast'); t.textContent=msg; t.classList.add('show');
+      clearTimeout(t._tmr); t._tmr=setTimeout(()=>t.classList.remove('show'), ms);
+    };
+
+    // ---------- Mode / UI ----------
+    function setMode(mode){
+      state.mode = mode;
+      $('modePill').textContent = 'Modus: ' + (mode==='pro'?'Pro':'Free');
+      $('fileInput').multiple = (mode==='pro');           // Pro erlaubt Mehrfachauswahl
+      document.querySelectorAll('.pro-only').forEach(x => x.style.display = (mode==='pro' ? '' : 'none'));
+      $('multiHint').textContent = (mode==='pro') ? 'Pro: Mehrfachauswahl & Stapelverarbeitung aktiv' : 'Free: Einzelbildbearbeitung';
+      toast('Modus: ' + (mode==='pro'?'Pro':'Free'));
+      log('Modus gesetzt: ' + mode);
+    }
+
+    // ---------- File handling ----------
+    function setupUpload(){
+      const zone = $('uploadZone'), input = $('fileInput');
+
+      zone.addEventListener('click', ()=> input.click());
+      zone.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' ') { e.preventDefault(); input.click(); }});
+      zone.addEventListener('dragover', e=>{ e.preventDefault(); zone.classList.add('drag'); });
+      zone.addEventListener('dragleave', ()=> zone.classList.remove('drag'));
+      zone.addEventListener('drop', e=>{
+        e.preventDefault(); zone.classList.remove('drag');
+        const files = Array.from(e.dataTransfer.files||[]);
+        if(!files.length) return;
+        handleFiles(files);
+      });
+      input.addEventListener('change', e=>{
+        const files = Array.from(e.target.files||[]);
+        if(!files.length) return;
+        handleFiles(files);
+      });
+    }
+
+    async function handleFiles(files){
+      if(state.mode!=='pro' && files.length>1){
+        toast('Free-Modus unterstützt nur ein Bild'); files = [files[0]];
+      }
+      state.files = [];
+      for(const f of files){
+        const dataUrl = await readAsDataURL(f);
+        const exif = await readExif(f).catch(()=> ({}));
+        const meta = extractToMeta(exif, { widthHint:null, heightHint:null });
+        state.files.push({
+          file: f, dataUrl, exif, meta,
+          name: f.name, size: f.size
+        });
+      }
+      state.current = 0;
+      renderWorkspace();
+      toast(`${files.length} Bild(er) geladen`);
+      log(`${files.length} Bild(er) geladen`);
+    }
+
+    function readAsDataURL(file){
+      return new Promise((res,rej)=>{
+        const r = new FileReader();
+        r.onload = e => res(e.target.result);
+        r.onerror = rej;
+        r.readAsDataURL(file);
+      });
+    }
+
+    async function readExif(file){
+      const exifr = await import('https://cdn.jsdelivr.net/npm/exifr@7.1.3/+esm');
+      // vollständiger Parse inkl. gps
+      const tags = await exifr.parse(file,{tiff:true,ifd0:true,exif:true,gps:true,xmp:true});
+      return tags || {};
+    }
+
+    // ---------- Meta extraction & mapping ----------
+    function extractToMeta(tags, hints){
+      const m = {};
+      m.DateTimeOriginal = tags.DateTimeOriginal || '';
+      m.Make = tags.Make || '';
+      m.Model = tags.Model || '';
+      m.LensModel = tags.LensModel || '';
+      m.FNumber = tags.FNumber || '';
+      m.ISO = tags.ISO || '';
+      m.FocalLength = tags.FocalLength || '';
+      m.ImageWidth = tags.ImageWidth || hints.widthHint || '';
+      m.ImageHeight = tags.ImageHeight || hints.heightHint || '';
+      // GPS
+      m.GPSLatitude = tags.latitude || tags.GPSLatitude || '';
+      m.GPSLongitude = tags.longitude || tags.GPSLongitude || '';
+      m.City = tags.City || '';
+      m.Country = tags.Country || '';
+      // Beschreibung & Rechte
+      m.Title = (tags.title || tags.ImageDescription || '');
+      m.Caption = (tags.Caption || tags.ImageDescription || '');
+      m.Keywords = Array.isArray(tags.Keywords)? tags.Keywords.join(', '):(tags.Keywords||'');
+      m.Artist = tags.Artist || '';
+      m.Copyright = tags.Copyright || '';
+      m.Credit = tags.Credit || '';
+      m.License = tags.License || '';
+      m.ContactEmail = tags.ContactEmail || '';
+      m.ContactPhone = tags.ContactPhone || '';
+      // Erweiterte Felder aus UserComment JSON (falls zuvor gespeichert)
+      const uc = tags.UserComment || tags['UserComment'];
+      if(uc && typeof uc === 'string'){
+        try{
+          // piexif speichert als ASCII; wir legen Base64(JSON) ab
+          const txt = atob(uc.replace(/^ASCII\0*/,'').trim()).trim();
+          const extra = JSON.parse(txt);
+          Object.assign(m, extra);
+        }catch(e){/* ignore */}
+      }
+      return m;
+    }
+
+    // ---------- Workspace Rendering ----------
+    function renderWorkspace(){
+      if(state.files.length===0){ $('editorGrid').style.display='none'; return; }
+      $('editorGrid').style.display='';
+      const cur = state.files[state.current];
+      $('previewImg').src = cur.dataUrl;
+      $('fileName').textContent = cur.name;
+      $('fileSize').textContent = Math.round(cur.size/1024) + ' KB';
+      $('summary').innerHTML = summarizeMeta(cur.meta);
+      appendHistory(`Bild geöffnet: ${cur.name}`);
+      renderThumbs();
+      document.querySelectorAll('.cat').forEach(btn=>{
+        btn.onclick = ()=> openCategoryModal(btn.dataset.cat);
+      });
+    }
+
+    function renderThumbs(){
+      const wrap = $('thumbs');
+      if(state.files.length<=1){ $('thumbCard').style.display='none'; wrap.innerHTML=''; return; }
+      $('thumbCard').style.display='';
+      wrap.innerHTML = state.files.map((f,i)=>`
+        <div class="thumb ${i===state.current?'active-thumb':''}" data-i="${i}">
+          <img src="${f.dataUrl}" alt="Bild ${i+1}" />
+          <div style="padding:6px;font-size:12px" class="muted mono">${(f.name||'Bild '+(i+1)).slice(0,20)}</div>
+        </div>
+      `).join('');
+      wrap.querySelectorAll('.thumb').forEach(el=>{
+        el.onclick = ()=>{ state.current = parseInt(el.dataset.i,10); renderWorkspace(); };
+      });
+    }
+
+    function summarizeMeta(meta){
+      const lines = [];
+      lines.push(`<div>📅 <b>${safe(meta.DateTimeOriginal)||'—'}</b></div>`);
+      lines.push(`<div>📷 ${safe(meta.Make)} ${safe(meta.Model)}</div>`);
+      lines.push(`<div>🔭 ${safe(meta.LensModel)||'—'} · f/${safe(meta.FNumber)||'—'} · ISO ${safe(meta.ISO)||'—'} · ${safe(meta.FocalLength)||'—'}mm</div>`);
+      lines.push(`<div>🖼️ ${safe(meta.ImageWidth)||'—'}×${safe(meta.ImageHeight)||'—'} px</div>`);
+      lines.push(`<div>📍 ${safe(meta.GPSLatitude)||'—'}, ${safe(meta.GPSLongitude)||'—'} · ${safe(meta.City)||'—'} / ${safe(meta.Country)||'—'}</div>`);
+      lines.push(`<div>🏷️ <b>${safe(meta.Title)||'—'}</b></div>`);
+      lines.push(`<div>👤 ${safe(meta.Artist)||'—'} · © ${safe(meta.Copyright)||'—'}</div>`);
+      return lines.join('');
+    }
+
+    function safe(v){ return (v===undefined||v===null)?'':String(v); }
+
+    // ---------- Category Modal ----------
+    const categories = {
+      technical: {
+        title:'Technische Daten',
+        fields:['DateTimeOriginal','Make','Model','LensModel','FNumber','ISO','FocalLength','ImageWidth','ImageHeight']
+      },
+      location: {
+        title:'Ortsdaten',
+        fields:['GPSLatitude','GPSLongitude','City','Country'],
+        extra: (mode)=> (mode==='pro' ? `
+            <div class="toolbar" style="margin-top:8px">
+              <button type="button" id="btnGpsRemove" class="btn bad">GPS entfernen</button>
+            </div>` : '')
+      },
+      description: {
+        title:'Beschreibung',
+        fields:['Title','Caption','Keywords']
+      },
+      rights: {
+        title:'Rechte & Lizenz',
+        fields:['Artist','Copyright','Credit','License','ContactEmail','ContactPhone']
+      },
+      compliance: {
+        title:'Compliance & Ethik (Pro)',
+        pro:true,
+        fields:['ModelReleases','EditorInstructions','LicenseCode']
+      },
+      auth: {
+        title:'Authentizität & KI (Pro)',
+        pro:true,
+        fields:['Provenance','AIGenerated','AIEdited','AIPrompt','BlockchainHash','DigitalSignature']
+      }
+    };
+
+    function openCategoryModal(catKey){
+      const cat = categories[catKey];
+      if(!cat) return;
+      if(cat.pro && state.mode!=='pro'){ toast('Nur in Pro'); return; }
+      const cur = state.files[state.current];
+      const dlg = $('metaDialog');
+      $('modalTitle').textContent = cat.title;
+      const form = $('modalForm');
+      form.innerHTML = cat.fields.map(k=>{
+        const lab = state.fieldDefs[k]?.label || k;
+        const isTextArea = ['Caption','ModelReleases','EditorInstructions','Provenance','AIPrompt'].includes(k);
+        const type = (k==='AIGenerated'||k==='AIEdited')?'select':'input';
+        if(type==='select'){
+          return `<div class="kv"><label for="${k}">${lab}</label>
+            <select id="${k}">
+              <option value="">—</option>
+              <option value="true">true</option>
+              <option value="false">false</option>
+            </select>
+          </div>`;
+        }
+        if(isTextArea){
+          return `<div class="kv" style="grid-template-columns:120px 1fr"><label for="${k}">${lab}</label><textarea id="${k}" placeholder="${lab}"></textarea></div>`;
+        }
+        return `<div class="kv"><label for="${k}">${lab}</label><input id="${k}" placeholder="${lab}" /></div>`;
+      }).join('') + (cat.extra? (cat.extra(state.mode)||'') : '');
+
+      // Werte einsetzen
+      cat.fields.forEach(k=>{
+        const el = $(k); if(!el) return;
+        const val = cur.meta[k] ?? '';
+        if(el.tagName==='SELECT'){ el.value = (val===true||val==='true')?'true':(val===false||val==='false')?'false':''; }
+        else el.value = (val ?? '');
+      });
+
+      // GPS entfernen
+      const btnGPS = $('btnGpsRemove');
+      if(btnGPS){
+        btnGPS.onclick = ()=>{
+          cur.meta.GPSLatitude=''; cur.meta.GPSLongitude='';
+          toast('GPS entfernt'); log('GPS Felder geleert'); 
+          if($('GPSLatitude')) $('GPSLatitude').value='';
+          if($('GPSLongitude')) $('GPSLongitude').value='';
+        };
+      }
+
+      // Events
+      $('modalSave').onclick = (e)=>{ e.preventDefault();
+        // zurückschreiben
+        cat.fields.forEach(k=>{
+          const el = $(k); if(!el) return;
+          let v = (el.tagName==='SELECT') ? el.value : el.value;
+          if(k==='AIGenerated' || k==='AIEdited'){
+            if(v==='true') v = true; else if(v==='false') v = false; else v='';
+          }
+          cur.meta[k] = v;
+        });
+        $('summary').innerHTML = summarizeMeta(cur.meta);
+        appendHistory(`Kategorie „${cat.title}“ gespeichert`);
+        dlg.close();
+      };
+      $('modalCancel').onclick = (e)=>{ e.preventDefault(); dlg.close(); };
+      $('modalClose').onclick = ()=> dlg.close();
+      dlg.showModal();
+    }
+
+    // ---------- Downscale ----------
+    async function downscaleCurrent(maxSide=1600){
+      const cur = state.files[state.current]; if(!cur) return;
+      cur.dataUrl = await downscaleDataURL(cur.dataUrl, maxSide, cur.file.type);
+      $('previewImg').src = cur.dataUrl;
+      appendHistory('Downscale auf ' + maxSide + 'px');
+      toast('Downscale fertig');
+    }
+    function downscaleDataURL(dataUrl, maxSide=1600, mimeHint='image/jpeg'){
+      return new Promise((resolve,reject)=>{
+        const img = new Image();
+        img.onload = ()=>{
+          let w=img.naturalWidth, h=img.naturalHeight;
+          const r = Math.max(w,h)/maxSide;
+          if(r<=1){ resolve(dataUrl); return; }
+          w = Math.round(w/r); h = Math.round(h/r);
+          const c=document.createElement('canvas'); c.width=w; c.height=h;
+          const ctx=c.getContext('2d'); ctx.drawImage(img,0,0,w,h);
+          const mime = (mimeHint==='image/png' || mimeHint==='image/webp')?'image/png':'image/jpeg';
+          resolve(c.toDataURL(mime, .92));
+        };
+        img.onerror = reject;
+        img.src = dataUrl;
+      });
+    }
+
+    // ---------- Save / EXIF write ----------
+    function dataURLToDownload(dataUrl, name){
+      const a=document.createElement('a'); a.href=dataUrl; a.download=name||'image.jpg';
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+
+    async function convertToJPEG(dataUrl, q=.92){
+      return new Promise((resolve,reject)=>{
+        const img=new Image();
+        img.onload=()=>{
+          const c=document.createElement('canvas'); c.width=img.naturalWidth; c.height=img.naturalHeight;
+          c.getContext('2d').drawImage(img,0,0);
+          resolve(c.toDataURL('image/jpeg', q));
+        };
+        img.onerror=reject; img.src=dataUrl;
+      });
+    }
+
+    function hex264(buffer){ return Array.from(new Uint8Array(buffer)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
+    async function sha256(str){
+      const enc=new TextEncoder(); const h=await crypto.subtle.digest('SHA-256', enc.encode(str));
+      return hex264(h);
+    }
+
+    async function saveCurrentWithExif(){
+      const cur = state.files[state.current]; if(!cur) return;
+      if(typeof piexif === 'undefined'){ toast('piexif nicht geladen'); return; }
+
+      // JPEG sicherstellen
+      if(!cur.dataUrl.startsWith('data:image/jpeg')) cur.dataUrl = await convertToJPEG(cur.dataUrl,.92);
+
+      // EXIF vorbereiten (0th + Exif + GPS)
+      const zeroth = {}, exif = {}, gps = {};
+      // Basisfelder
+      if(cur.meta.Make) zeroth[piexif.ImageIFD.Make] = cur.meta.Make;
+      if(cur.meta.Model) zeroth[piexif.ImageIFD.Model] = cur.meta.Model;
+      if(cur.meta.Artist) zeroth[piexif.ImageIFD.Artist] = cur.meta.Artist;
+      if(cur.meta.Copyright) zeroth[piexif.ImageIFD.Copyright] = cur.meta.Copyright;
+      if(cur.meta.Title || cur.meta.Caption){
+        // Title/Caption als ImageDescription
+        zeroth[piexif.ImageIFD.ImageDescription] = cur.meta.Caption || cur.meta.Title || '';
+      }
+      if(cur.meta.DateTimeOriginal) exif[piexif.ExifIFD.DateTimeOriginal] = cur.meta.DateTimeOriginal;
+      if(cur.meta.FNumber) exif[piexif.ExifIFD.FNumber] = rational(cur.meta.FNumber);
+      if(cur.meta.ISO) exif[piexif.ExifIFD.ISOSpeedRatings] = parseInt(cur.meta.ISO,10)||0;
+      if(cur.meta.FocalLength) exif[piexif.ExifIFD.FocalLength] = rational(cur.meta.FocalLength);
+      if(cur.meta.LensModel) exif[piexif.ExifIFD.LensModel] = cur.meta.LensModel;
+
+      // Keywords in XPKeywords (UTF-16LE null-terminated) – breite Unterstützung in Windows/Adobe
+      if(cur.meta.Keywords){
+        zeroth[piexif.ImageIFD.XPKeywords] = toXP(cur.meta.Keywords);
+      }
+
+      // GPS
+      if(cur.meta.GPSLatitude && cur.meta.GPSLongitude){
+        const lat = parseFloat(cur.meta.GPSLatitude), lon = parseFloat(cur.meta.GPSLongitude);
+        if(Number.isFinite(lat) && Number.isFinite(lon)){
+          Object.assign(gps, toGPS(lat, lon));
+        }
+      }
+
+      // Erweiterte Felder (Pro & Free) in UserComment als Base64(JSON)
+      const extra = {
+        City: cur.meta.City||'',
+        Country: cur.meta.Country||'',
+        Credit: cur.meta.Credit||'',
+        License: cur.meta.License||'',
+        ContactEmail: cur.meta.ContactEmail||'',
+        ContactPhone: cur.meta.ContactPhone||'',
+        // Compliance & KI
+        ModelReleases: cur.meta.ModelReleases||'',
+        EditorInstructions: cur.meta.EditorInstructions||'',
+        LicenseCode: cur.meta.LicenseCode||'',
+        Provenance: cur.meta.Provenance||'',
+        AIGenerated: (cur.meta.AIGenerated===true || cur.meta.AIGenerated==='true')?true:(cur.meta.AIGenerated===false||cur.meta.AIEdited==='false')?false:'',
+        AIEdited: (cur.meta.AIEdited===true || cur.meta.AIEdited==='true')?true:(cur.meta.AIEdited===false||cur.meta.AIEdited==='false')?false:'',
+        AIPrompt: cur.meta.AIPrompt||'',
+        BlockchainHash: cur.meta.BlockchainHash||'',
+        DigitalSignature: cur.meta.DigitalSignature||''
+      };
+      const extraB64 = btoa(JSON.stringify(extra));
+      exif[piexif.ExifIFD.UserComment] = 'ASCII\0\0\0' + extraB64;
+
+      const obj = { '0th': zeroth, 'Exif': exif };
+      if(Object.keys(gps).length) obj['GPS'] = gps;
+
+      const exifStr = piexif.dump(obj);
+      const out = piexif.insert(exifStr, cur.dataUrl);
+      dataURLToDownload(out, cur.name.replace(/\.(\w+)$/i,'_meta.$1'));
+      appendHistory('Bild mit EXIF gespeichert');
+      toast('Gespeichert (EXIF eingebettet)');
+    }
+
+    function rational(v){
+      const f = parseFloat(v); if(!Number.isFinite(f)) return [0,1];
+      const den = 100; return [Math.round(f*den), den];
+    }
+    function toXP(str){
+      // UTF-16LE null-terminated array
+      const u = new Uint16Array([...str].map(c=>c.charCodeAt(0)));
+      const arr = []; for(let i=0;i<u.length;i++){ arr.push(u[i]&0xFF, u[i]>>8); }
+      return arr;
+    }
+    function toGPS(lat, lon){
+      const refLat = lat>=0?'N':'S', refLon = lon>=0?'E':'W';
+      const absLat = Math.abs(lat), absLon = Math.abs(lon);
+      const latD = Math.floor(absLat), latM = Math.floor((absLat-latD)*60), latS = ((absLat-latD)*60-latM)*60;
+      const lonD = Math.floor(absLon), lonM = Math.floor((absLon-lonD)*60), lonS = ((absLon-lonD)*60-lonM)*60;
+      const toR = (x)=>[Math.round(x*10000),10000];
+      return {
+        [piexif.GPSIFD.GPSLatitudeRef]: refLat,
+        [piexif.GPSIFD.GPSLatitude]: [ [latD,1], [latM,1], toR(latS) ],
+        [piexif.GPSIFD.GPSLongitudeRef]: refLon,
+        [piexif.GPSIFD.GPSLongitude]: [ [lonD,1], [lonM,1], toR(lonS) ]
+      };
+    }
+
+    // ---------- Download ohne EXIF ----------
+    function downloadCurrent(){
+      const cur = state.files[state.current]; if(!cur) return;
+      dataURLToDownload(cur.dataUrl, cur.name);
+      appendHistory('Nur Download (ohne EXIF)');
+    }
+
+    // ---------- Hash ----------
+    async function genHash(){
+      const cur = state.files[state.current]; if(!cur) return;
+      const payload = JSON.stringify({name:cur.name,size:cur.size,meta:cur.meta,ts:Date.now()});
+      const h = await sha256(payload);
+      cur.meta.BlockchainHash = h;
+      toast('Hash erstellt'); log('SHA-256: '+h);
+      appendHistory('Blockchain-Hash erzeugt');
+    }
+
+    // ---------- KI ----------
+    async function runAI(){
+      if(state.mode!=='pro'){ toast('Nur in Pro'); return; }
+      const cur = state.files[state.current]; if(!cur) return;
+      if(!state.ai.loaded){
+        try{
+          const tf = await import('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.18.0/+esm');
+          const mobilenet = await import('https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.0/+esm');
+          state.ai.model = await mobilenet.load(); state.ai.loaded = true; log('KI Modell geladen');
+        }catch(e){ toast('KI konnte nicht geladen werden'); return; }
+      }
+      toast('Analysiere Bild…');
+      const img = new Image(); img.src = cur.dataUrl; await once(img,'load');
+      const preds = await state.ai.model.classify(img);
+      const tags = preds.slice(0,5).map(p=>p.className);
+      const existing = (cur.meta.Keywords||'').split(',').map(s=>s.trim()).filter(Boolean);
+      tags.forEach(t=>{ if(!existing.includes(t)) existing.push(t); });
+      cur.meta.Keywords = existing.join(', ');
+      appendHistory('KI-Analyse → Keywords ergänzt');
+      toast('KI-Analyse fertig');
+    }
+    function once(el,ev){ return new Promise((res,rej)=>{ el.addEventListener(ev,()=>res(),{once:true}); el.addEventListener('error',rej,{once:true}); }); }
+
+    // ---------- Batch ----------
+    function openBatch(){
+      if(state.mode!=='pro'){ toast('Nur in Pro'); return; }
+      if(state.files.length<2){ toast('Mind. 2 Bilder laden'); return; }
+      $('batchProgress').style.width='0%';
+      $('batchDialog').showModal();
+    }
+    function closeBatch(){ $('batchDialog').close(); }
+
+    async function applyBatch(){
+      const overwrite = $('bOverwrite').value; // fill | force
+      const common = {
+        Artist: $('bArtist').value,
+        Copyright: $('bCopyright').value,
+        Keywords: $('bKeywords').value,
+        City: $('bCity').value,
+        Country: $('bCountry').value,
+        License: $('bLicense').value
+      };
+      let i=0;
+      for(const item of state.files){
+        // Felder anwenden
+        for(const [k,v] of Object.entries(common)){
+          if(!v) continue;
+          if(overwrite==='force' || !item.meta[k]) item.meta[k]=v;
+        }
+        i++; $('batchProgress').style.width = Math.round(i/state.files.length*100)+'%';
+        await sleep(10);
+      }
+      appendHistory(`Stapel angewendet (${state.files.length} Dateien, Modus=${overwrite})`);
+      toast('Stapel übernommen');
+    }
+    const sleep = (ms)=>new Promise(r=>setTimeout(r,ms));
+
+    async function exportZip(){
+      if(typeof JSZip === 'undefined'){ toast('JSZip nicht geladen'); return; }
+      if(state.files.length===0){ toast('Keine Dateien'); return; }
+      const zip = new JSZip();
+      let i=0;
+      for(const item of state.files){
+        const dataUrl = await buildExifOutput(item); // schreibt EXIF/JSON
+        const blob = dataURLtoBlob(dataUrl);
+        const outName = item.name.replace(/\.(\w+)$/i, '_meta.$1');
+        zip.file(outName, blob);
+        i++; $('batchProgress').style.width = Math.round(i/state.files.length*100)+'%';
+      }
+      const content = await zip.generateAsync({type:"blob"});
+      const a = document.createElement('a');
+      const url = URL.createObjectURL(content);
+      a.href = url; a.download = 'metaforge_batch.zip';
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+      appendHistory(`ZIP exportiert (${state.files.length} Dateien)`);
+      toast('ZIP exportiert');
+      closeBatch();
+    }
+
+    async function buildExifOutput(item){
+      if(typeof piexif === 'undefined') return item.dataUrl;
+      let dataUrl = item.dataUrl;
+      if(!dataUrl.startsWith('data:image/jpeg')) dataUrl = await convertToJPEG(dataUrl,.92);
+
+      const zeroth={}, exif={}, gps={};
+      if(item.meta.Make) zeroth[piexif.ImageIFD.Make] = item.meta.Make;
+      if(item.meta.Model) zeroth[piexif.ImageIFD.Model] = item.meta.Model;
+      if(item.meta.Artist) zeroth[piexif.ImageIFD.Artist] = item.meta.Artist;
+      if(item.meta.Copyright) zeroth[piexif.ImageIFD.Copyright] = item.meta.Copyright;
+      if(item.meta.Title || item.meta.Caption) zeroth[piexif.ImageIFD.ImageDescription] = item.meta.Caption || item.meta.Title || '';
+      if(item.meta.Keywords) zeroth[piexif.ImageIFD.XPKeywords] = toXP(item.meta.Keywords);
+
+      if(item.meta.DateTimeOriginal) exif[piexif.ExifIFD.DateTimeOriginal] = item.meta.DateTimeOriginal;
+      if(item.meta.FNumber) exif[piexif.ExifIFD.FNumber] = rational(item.meta.FNumber);
+      if(item.meta.ISO) exif[piexif.ExifIFD.ISOSpeedRatings] = parseInt(item.meta.ISO,10)||0;
+      if(item.meta.FocalLength) exif[piexif.ExifIFD.FocalLength] = rational(item.meta.FocalLength);
+      if(item.meta.LensModel) exif[piexif.ExifIFD.LensModel] = item.meta.LensModel;
+
+      if(item.meta.GPSLatitude && item.meta.GPSLongitude){
+        const lat = parseFloat(item.meta.GPSLatitude), lon = parseFloat(item.meta.GPSLongitude);
+        if(Number.isFinite(lat) && Number.isFinite(lon)) Object.assign(gps, toGPS(lat, lon));
+      }
+
+      const extra = {
+        City:item.meta.City||'', Country:item.meta.Country||'',
+        Credit:item.meta.Credit||'', License:item.meta.License||'',
+        ContactEmail:item.meta.ContactEmail||'', ContactPhone:item.meta.ContactPhone||'',
+        ModelReleases:item.meta.ModelReleases||'', EditorInstructions:item.meta.EditorInstructions||'',
+        LicenseCode:item.meta.LicenseCode||'',
+        Provenance:item.meta.Provenance||'',
+        AIGenerated:(item.meta.AIGenerated===true || item.meta.AIGenerated==='true')?true:(item.meta.AIGenerated===false||item.meta.AIGenerated==='false')?false:'',
+        AIEdited:(item.meta.AIEdited===true || item.meta.AIEdited==='true')?true:(item.meta.AIEdited===false||item.meta.AIEdited==='false')?false:'',
+        AIPrompt:item.meta.AIPrompt||'',
+        BlockchainHash:item.meta.BlockchainHash||'',
+        DigitalSignature:item.meta.DigitalSignature||''
+      };
+      const b64 = btoa(JSON.stringify(extra));
+      exif[piexif.ExifIFD.UserComment] = 'ASCII\0\0\0' + b64;
+
+      const obj = { '0th':zeroth, 'Exif':exif };
+      if(Object.keys(gps).length) obj['GPS'] = gps;
+      const exifStr = piexif.dump(obj);
+      return piexif.insert(exifStr, dataUrl);
+    }
+
+    function dataURLtoBlob(dataUrl){
+      const [meta, b64] = dataUrl.split(',');
+      const mime = /data:(.*?);base64/.exec(meta)?.[1] || 'application/octet-stream';
+      const bin = atob(b64);
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for(let i=0;i<len;i++) bytes[i]=bin.charCodeAt(i);
+      return new Blob([bytes], {type:mime});
+    }
+
+    // ---------- History ----------
+    function appendHistory(msg){
+      const t = new Date().toLocaleString();
+      $('history').innerHTML = `<div>${t} — ${msg}</div>` + $('history').innerHTML;
+    }
+
+    // ---------- Event wiring ----------
+    function wire(){
+      $('btnFree').onclick = ()=> setMode('free');
+      $('btnPro').onclick = ()=> setMode('pro');
+      $('btnReset').onclick = ()=> { state.files=[]; state.current=-1; $('editorGrid').style.display='none'; toast('Zurückgesetzt'); };
+      setupUpload();
+
+      $('btnSave').onclick = saveCurrentWithExif;
+      $('btnDownload').onclick = downloadCurrent;
+      $('btnDownscale').onclick = ()=> downscaleCurrent(1600);
+      $('btnHash').onclick = genHash;
+      $('btnAI').onclick = runAI;
+
+      $('btnBatch').onclick = openBatch;
+      $('batchClose').onclick = closeBatch;
+      $('batchApply').onclick = applyBatch;
+      $('btnExportZip').onclick = exportZip;
+    }
+
+    // ---------- Boot ----------
+    wire();
+    setMode('free'); // default
+
+  })();
+  </script>
+</body>
+</html>
