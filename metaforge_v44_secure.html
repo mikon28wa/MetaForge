@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MetaForge v44 Secure – Mikonsoft28</title>
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';">
+  <style>
+    :root{--grad1:#667eea;--grad2:#764ba2;--card-bg:#ffffff;--muted:#666666;--radius:12px;--maxwidth:1100px;--accent:linear-gradient(135deg,var(--grad1) 0%,var(--grad2) 100%);--shadow: 0 14px 40px rgba(0,0,0,0.12)}
+    *{box-sizing:border-box} html,body{height:100%}
+    body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;background:var(--accent);color:#222;display:flex;flex-direction:column;min-height:100vh;align-items:center;padding:24px}
+    header{width:100%;max-width:var(--maxwidth);color:white;background:rgba(255,255,255,0.06);border-radius:14px;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;box-shadow:var(--shadow);margin-bottom:18px;backdrop-filter:blur(6px)}
+    header .title{font-weight:700;font-size:1.1rem;letter-spacing:0.3px}
+    header .meta{font-weight:600;opacity:0.95;font-size:0.9rem}
+    main.app{width:100%;max-width:var(--maxwidth);display:grid;grid-template-columns:1fr 380px;gap:20px;align-items:start;margin-bottom:18px}
+    .card{background:var(--card-bg);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;overflow:hidden}
+    .preview-area{position:relative;min-height:320px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#fafafa 0%,#f3f3f6 100%);border-radius:10px;overflow:hidden;border:1px solid rgba(0,0,0,0.04)}
+    .preview-area img{max-width:100%;max-height:100%;display:block;object-fit:contain}
+    .remove-btn{position:absolute;top:12px;right:12px;z-index:30;width:40px;height:40px;border-radius:999px;border:none;background:rgba(255,255,255,0.9);display:flex;align-items:center;justify-content:center;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.12);transition:transform .12s ease,background .12s ease,color .12s ease;user-select:none}
+    .remove-btn:hover{transform:scale(1.06);background:linear-gradient(135deg,#ff4d4d 0%,#ff8080 100%);color:white}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+    .btn{background:var(--grad1);background-image:var(--accent);color:white;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,0.08);transition:transform .12s}
+    .btn:active{transform:translateY(1px)}
+    .btn.secondary{background:transparent;color:var(--muted);border:1px solid rgba(0,0,0,0.06)}
+    .sidebar{display:flex;flex-direction:column;gap:12px}
+    .sidebar .card{padding:12px}
+    label{display:block;font-weight:600;margin-bottom:6px;font-size:0.92rem}
+    input[type="text"],textarea,select{width:100%;padding:8px 10px;border-radius:8px;border:1px solid rgba(0,0,0,0.08);font-size:0.95rem;outline:none;background:#fff}
+    textarea{min-height:80px;resize:vertical}
+    .muted{color:var(--muted);font-size:0.92rem}
+    .thumbs{display:flex;gap:8px;flex-wrap:wrap;padding-top:8px}
+    .thumb{width:68px;height:48px;border-radius:6px;overflow:hidden;background:#f1f1f3;border:1px solid rgba(0,0,0,0.04);display:flex;align-items:center;justify-content:center;cursor:pointer}
+    .thumb img{width:100%;height:100%;object-fit:cover}
+    .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.55);z-index:1500;visibility:hidden;opacity:0;transition:opacity .18s ease,visibility .18s}
+    .modal.active{visibility:visible;opacity:1}
+    .modal .modal-card{width:94%;max-width:900px;max-height:90vh;overflow:auto;border-radius:12px;background:white;padding:20px;box-shadow:var(--shadow);position:relative}
+    .modal .close{position:absolute;right:12px;top:12px;border:none;background:#efefef;border-radius:999px;padding:8px;cursor:pointer}
+    footer{width:100%;max-width:var(--maxwidth);display:flex;justify-content:center;gap:8px;color:white;font-size:0.92rem;padding:14px;border-radius:12px;background:rgba(255,255,255,0.06);box-shadow:var(--shadow);align-items:center}
+    footer a{color:white;text-decoration:underline;cursor:pointer}
+    @media (max-width:1000px){main.app{grid-template-columns:1fr}.sidebar{order:2}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">MetaForge v44 – Mikonsoft28</div>
+    <div class="meta">v44 Secure • Offline • Powered by Mikonsoft28</div>
+  </header>
+
+  <main class="app" role="main" aria-label="MetaForge Hauptbereich">
+    <section class="card" aria-labelledby="preview-heading">
+      <h2 id="preview-heading" style="color:var(--grad1);margin:0 0 10px 0;">Vorschau & Bildverwaltung</h2>
+      <div class="preview-area" id="previewArea" aria-live="polite">
+        <div id="previewPlaceholder" style="text-align:center;color:#9aa0ad;padding:18px;">
+          <div style="font-weight:700;font-size:1.05rem;">Keine Vorschau</div>
+          <div style="margin-top:8px;">Lade ein Bild hoch, um Metadaten zu sehen und zu bearbeiten.</div>
+        </div>
+        <img id="previewImage" alt="Bildvorschau" style="display:none;">
+        <button id="removeBtn" class="remove-btn" title="Aktuelles Bild entfernen">🗙</button>
+      </div>
+      <div class="controls" style="margin-top:12px;">
+        <label for="fileInput" style="margin:0;">
+          <input id="fileInput" type="file" accept="image/jpeg,image/png,image/tiff" style="display:none">
+          <button class="btn" id="btnUpload" type="button">Bild hochladen</button>
+        </label>
+        <button class="btn secondary" id="btnRemoveAll" type="button">Alle entfernen</button>
+        <button class="btn" id="btnExport" type="button">Exportiere Metadaten (JSON)</button>
+        <button class="btn" id="btnTogglePro">Pro: IPTC/XMP</button>
+        <div style="margin-left:auto;display:flex;gap:8px;align-items:center;">
+          <label class="muted" for="langUI">Sprache</label>
+          <select id="langUI" aria-label="UI Sprache">
+            <option value="de">DE</option><option value="en">EN</option><option value="fr">FR</option><option value="es">ES</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <div class="muted">Thumbnails</div>
+        <div class="thumbs" id="thumbs" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="card" aria-labelledby="meta-heading">
+        <h3 id="meta-heading" style="color:var(--grad1);margin-top:0;margin-bottom:8px;">Metadaten-Editor</h3>
+        <label for="title">Titel</label><input id="title" type="text" placeholder="Bildtitel">
+        <label for="desc" style="margin-top:10px;">Beschreibung</label><textarea id="desc" placeholder="Kurzbeschreibung"></textarea>
+        <label for="keywords" style="margin-top:10px;">Schlüsselwörter (Komma getrennt)</label><input id="keywords" type="text" placeholder="z. B. Landschaft, Stadt, Portrait">
+        <div style="margin-top:10px;display:flex;gap:8px;align-items:center;">
+          <input id="autoSan" type="checkbox" checked><label for="autoSan" style="margin:0;font-weight:600">Eingabe automatisch säubern</label>
+        </div>
+        <div id="proFields" style="margin-top:12px;display:none;border-top:1px dashed rgba(0,0,0,0.06);padding-top:12px;">
+          <h4 style="margin:0 0 8px 0;color:var(--grad1)">IPTC / XMP (Pro)</h4>
+          <label for="locationCity">Location - City</label><input id="locationCity" type="text" placeholder="Stadt">
+          <label for="locationCountry" style="margin-top:8px;">Location - Country</label><input id="locationCountry" type="text" placeholder="Land">
+          <label for="licensorName" style="margin-top:8px;">Licensor - Name</label><input id="licensorName" type="text" placeholder="Inhaber/Agentur">
+          <label for="aidata" style="margin-top:8px;">AI Data / C2PA (Kurz)</label><textarea id="aidata" placeholder="AI-Kennzeichnung, Provenienz, Hash..."></textarea>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button class="btn" id="btnApplyMeta">Meta anwenden</button>
+          <button class="btn secondary" id="btnClearMeta">Eingaben zurücksetzen</button>
+        </div>
+        <div style="margin-top:12px;">
+          <div class="muted" style="margin-bottom:6px;">Überprüfung (Sicherheit)</div>
+          <div id="securityLog" style="background:#fbfbfd;border-radius:8px;padding:10px;font-size:0.92rem;color:#333;min-height:36px;">Keine Probleme erkannt.</div>
+        </div>
+      </div>
+      <div class="card" aria-labelledby="summary-heading" id="summaryCard">
+        <h3 id="summary-heading" style="color:var(--grad1);margin-top:0;margin-bottom:8px;">Zusammenfassung</h3>
+        <div class="muted">Aktuelles Bild:</div>
+        <div id="summaryCurrent" style="margin-top:6px;font-weight:600;color:#222;">—</div>
+        <div style="margin-top:10px;" class="muted">Bereinigte Vorschauwerte</div>
+        <pre id="sanitizedPreview" style="white-space:pre-wrap;margin-top:6px;background:#f7f8fb;padding:10px;border-radius:8px;font-size:0.9rem;min-height:70px;">keine daten</pre>
+      </div>
+    </aside>
+  </main>
+
+  <footer role="contentinfo">
+    <div>Powered by Mikonsoft28 © 2025</div>
+    <div style="margin-left:6px">|</div>
+    <a id="linkImpressum" style="margin-left:6px">Impressum</a>
+    <div style="margin-left:6px">|</div>
+    <a id="linkAGB" style="margin-left:6px">AGB</a>
+  </footer>
+
+  <div id="modalImpressum" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card" role="document">
+      <button class="close" data-close="modalImpressum" aria-label="Schließen">✕</button>
+      <h2 style="color:var(--grad1);margin-top:0">Impressum</h2>
+      <div style="color:#333;line-height:1.5">
+        <strong>Mikonsoft28</strong><br>Inhaber: Michael Konradi<br>Ringau 28<br>37327 Leinefelde-Worbis, Deutschland<br><br>
+        Kontakt: <a href="mailto:micropart.shop@gmail.com">micropart.shop@gmail.com</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalAGB" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card" role="document">
+      <button class="close" data-close="modalAGB" aria-label="Schließen">✕</button>
+      <h2 style="color:var(--grad1);margin-top:0">Allgemeine Geschäftsbedingungen (AGB)</h2>
+      <div style="display:flex;gap:8px;align-items:center;margin:10px 0 6px 0;">
+        <label for="agbLang" style="margin:0;font-weight:600">Sprache</label>
+        <select id="agbLang" style="padding:6px 8px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);">
+          <option value="de">Deutsch</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option>
+        </select>
+      </div>
+      <div id="agbContent" style="margin-top:8px;color:#333;line-height:1.5;"></div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+    try { window.eval = function(){ throw new Error('eval is disabled'); }; window.Function = function(){ throw new Error('Function constructor is disabled'); }; } catch(e){}
+
+    function sanitizeInput(value) {
+      if (value === undefined || value === null) return '';
+      let v = String(value);
+      v = v.replace(/\0/g, '');
+      v = v.replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '');
+      v = v.replace(/<\/?[^>]+(>|$)/g, '');
+      v = v.replace(/\bon\w+\s*=\s*["']?[^"'>\s]+["']?/gi, '');
+      v = v.replace(/javascript\s*:/gi, '');
+      v = v.replace(/vbscript\s*:/gi, '');
+      v = v.replace(/data\s*:[^;\s]+;base64,[A-Za-z0-9+/=]+/gi, '');
+      v = v.replace(/\b(iframe|object|embed|frame|frameset)\b/gi, '');
+      v = v.replace(/\bhttps?:\/\/[^^\s]+/gi, m=>m.replace(/^https?:\/\//i,''));
+      v = v.replace(/\s+/g, ' ').trim();
+      return v;
+    }
+    function setSafeText(el, txt){ if(el) el.textContent = txt==null?'':String(txt); }
+
+    const appState = { images: [], currentIndex: -1, proMode: false, uiLang: 'de' };
+
+    const fileInput = document.getElementById('fileInput');
+    const btnUpload = document.getElementById('btnUpload');
+    const previewImage = document.getElementById('previewImage');
+    const previewPlaceholder = document.getElementById('previewPlaceholder');
+    const removeBtn = document.getElementById('removeBtn');
+    const btnRemoveAll = document.getElementById('btnRemoveAll');
+    const thumbs = document.getElementById('thumbs');
+    const btnExport = document.getElementById('btnExport');
+    const btnTogglePro = document.getElementById('btnTogglePro');
+    const proFields = document.getElementById('proFields');
+    const btnApplyMeta = document.getElementById('btnApplyMeta');
+    const btnClearMeta = document.getElementById('btnClearMeta');
+    const titleInput = document.getElementById('title');
+    const descInput = document.getElementById('desc');
+    const keywordsInput = document.getElementById('keywords');
+    const locationCity = document.getElementById('locationCity');
+    const locationCountry = document.getElementById('locationCountry');
+    const licensorName = document.getElementById('licensorName');
+    const aidata = document.getElementById('aidata');
+    const securityLog = document.getElementById('securityLog');
+    const sanitizedPreview = document.getElementById('sanitizedPreview');
+    const summaryCurrent = document.getElementById('summaryCurrent');
+    const langUI = document.getElementById('langUI');
+    const linkImpressum = document.getElementById('linkImpressum');
+    const linkAGB = document.getElementById('linkAGB');
+    const modalImpressum = document.getElementById('modalImpressum');
+    const modalAGB = document.getElementById('modalAGB');
+    const agbLang = document.getElementById('agbLang');
+    const agbContent = document.getElementById('agbContent');
+
+    const MAX_FILE_SIZE = 50 * 1024 * 1024;
+
+    (function disableDangerous(){
+      try {
+        const ElementProto = Element.prototype;
+        if (ElementProto && Object.getOwnPropertyDescriptor(ElementProto, 'innerHTML')) {
+          Object.defineProperty(ElementProto, 'innerHTML', {
+            configurable:false, enumerable:true,
+            get: function(){ return this.textContent; },
+            set: function(val){ this.textContent = sanitizeInput(val); }
+          });
+        }
+      } catch(e) {}
+    })();
+
+    function safeGetLocal(key, def){ try{ const raw=localStorage.getItem(key); if(!raw) return def; return JSON.parse(raw);}catch(e){ localStorage.removeItem(key); return def; } }
+    function safeSetLocal(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+
+    const AGB = {
+      de: `<h3>1. Geltungsbereich & Anbieter</h3><p>Diese AGB gelten für alle digitalen Angebote von Mikonsoft28 (u. a. MetaForge, KI-Tools, Bots, Webdienste). Anbieter: Mikonsoft28, Michael Konradi, Ringau 28, 37327 Leinefelde-Worbis, Deutschland. Kontakt: <a href="mailto:micropart.shop@gmail.com">micropart.shop@gmail.com</a>.</p><h3>2. Leistungsbeschreibung</h3><p>MetaForge ist eine überwiegend offline nutzbare Client-Anwendung zur Bearbeitung und Verwaltung von Bild-Metadaten (z. B. EXIF/IPTC/XMP). Es findet kein Hosting deiner Inhalte durch den Anbieter statt. Optionale Pro-Funktionen können zusätzlich freigeschaltet werden.</p><h3>3. Vertragsschluss, Preise & Zahlung</h3><p>Soweit entgeltliche Pro-Funktionen angeboten werden, kommt ein Vertrag mit Bestellung und Bestätigung zustande. Preise enthalten die gesetzliche Umsatzsteuer, sofern nicht anders ausgewiesen. Abonnementleistungen werden im Voraus abgerechnet; Laufzeit und Kündigungsfristen ergeben sich aus der Bestellseite.</p><h3>4. Widerrufsrecht (digitale Inhalte)</h3><p>Für Verbraucher in der EU gilt: Das Widerrufsrecht kann erlöschen, wenn mit der Ausführung des Vertrages (z. B. Freischaltung/Download) begonnen wurde, du dem ausdrücklich zugestimmt und deine Kenntnis vom Erlöschen bestätigt hast.</p><h3>5. Nutzungsrechte</h3><p>Du erhältst ein einfaches, nicht ausschließliches und nicht übertragbares Recht, die Software für eigene Zwecke zu nutzen. Untersagt sind insbesondere Weitervertrieb, Unterlizenzierung, irreführendes Re-Branding sowie die Umgehung technischer Schutzmaßnahmen.</p><h3>6. Verbotene Nutzung & Sicherheit</h3><p>Es ist untersagt, schädliche Inhalte (z. B. Skripte/XSS/Links/„javascript:“) über Eingabefelder oder Metadaten einzuschleusen, Sicherheitsmechanismen zu umgehen, automatisiertes Scraping durchzuführen oder die App für rechtswidrige Zwecke zu verwenden.</p><h3>7. Gewährleistung & Haftung</h3><p>Die Software wird „wie besehen“ bereitgestellt. Der Anbieter haftet unbeschränkt bei Vorsatz, grober Fahrlässigkeit sowie Verletzung von Leben, Körper oder Gesundheit. Im Übrigen ist die Haftung auf typische, vorhersehbare Schäden begrenzt; eine Haftung für mittelbare oder Folgeschäden ist ausgeschlossen, soweit gesetzlich zulässig.</p><h3>8. Updates, Verfügbarkeit & Änderungen</h3><p>Es besteht kein Anspruch auf eine bestimmte Verfügbarkeit oder einen bestimmten Funktionsumfang. Der Anbieter darf Funktionen ändern oder ersetzen, soweit zumutbar. Sicherheits-/Kompatibilitätsupdates können erforderlich sein.</p><h3>9. Drittsoftware & Lizenzen</h3><p>Die App kann Drittsoftware (u. a. Open-Source) nutzen. Deren Lizenzhinweise sind zu beachten. Für Inhalte Dritter übernimmt der Anbieter keine Verantwortung.</p><h3>10. Datenschutz</h3><p>Die Verarbeitung erfolgt überwiegend lokal auf deinem Gerät. Sofern eine gesonderte Datenschutzerklärung bereitgestellt wird, hat diese Vorrang. Kontakt per E-Mail siehe Abschnitt 1.</p><h3>11. Rechtswahl & Streitbeilegung</h3><p>Es gilt deutsches Recht unter Ausschluss des UN-Kaufrechts. Zwingende Verbraucherschutzvorschriften am Wohnsitz bleiben unberührt. Die EU-Plattform zur Online-Streitbeilegung ist unter <em>ec.europa.eu/consumers/odr</em> erreichbar.</p><h3>12. Schlussbestimmungen</h3><p>Sollten einzelne Bestimmungen unwirksam sein, bleibt der Vertrag im Übrigen wirksam. Vertragssprache ist Deutsch; Übersetzungen dienen der Verständlichkeit.</p>`,
+      en: `<h3>1. Scope & Provider</h3><p>These Terms apply to all digital offerings of Mikonsoft28 (including MetaForge, AI tools, bots, web services). Provider: Mikonsoft28, Michael Konradi, Ringau 28, 37327 Leinefelde-Worbis, Germany. Contact: <a href="mailto:micropart.shop@gmail.com">micropart.shop@gmail.com</a>.</p><h3>2. Service Description</h3><p>MetaForge is a primarily offline client application for editing and managing image metadata (e.g., EXIF/IPTC/XMP). No hosting of your content is performed by the provider. Optional Pro features may be unlocked.</p><h3>3. Contract, Pricing & Payment</h3><p>Where paid Pro features are offered, a contract is concluded upon order and confirmation. Prices include statutory VAT where applicable unless stated otherwise. Subscriptions are billed in advance; term and cancellation follow the order page.</p><h3>4. Right of Withdrawal (digital content)</h3><p>For EU consumers: the right of withdrawal may lapse once performance begins (e.g., activation/download) after you have expressly consented and acknowledged the loss of the right of withdrawal.</p><h3>5. License</h3><p>You receive a simple, non-exclusive, non-transferable license for your own use. Prohibited: reselling, sublicensing, misleading re-branding, and circumvention of technical protections.</p><h3>6. Prohibited Use & Security</h3><p>Injecting harmful content (e.g., scripts/XSS/links/“javascript:”), bypassing security, automated scraping, or unlawful use of the app is prohibited.</p><h3>7. Warranty & Liability</h3><p>Software is provided “as is”. The provider is liable without limitation for intent, gross negligence, and injury to life, limb, or health. Otherwise, liability is limited to typical, foreseeable damages; indirect/consequential damages are excluded where permitted by law.</p><h3>8. Updates, Availability & Changes</h3><p>No entitlement to specific availability or features. The provider may modify or replace features where reasonable. Security/compatibility updates may be necessary.</p><h3>9. Third-Party Software & Licenses</h3><p>The app may use third-party (including open-source) components. Their license notes apply. The provider is not responsible for third-party content.</p><h3>10. Data Protection</h3><p>Processing occurs primarily locally on your device. Where a separate privacy notice is provided, it prevails. Contact via email as in Section 1.</p><h3>11. Governing Law & Dispute Resolution</h3><p>German law applies, excluding CISG. Mandatory consumer protection at the place of residence remains unaffected. EU Online Dispute Resolution: <em>ec.europa.eu/consumers/odr</em>.</p><h3>12. Final Provisions</h3><p>If any provision is invalid, the remainder remains effective. Contract language is German; translations are for convenience.</p>`,
+      fr: `<h3>1. Champ d’application & Prestataire</h3><p>Les présentes conditions s’appliquent à toutes les offres numériques de Mikonsoft28 (dont MetaForge, outils IA, bots, services web). Prestataire : Mikonsoft28, Michael Konradi, Ringau 28, 37327 Leinefelde-Worbis, Allemagne. Contact : <a href="mailto:micropart.shop@gmail.com">micropart.shop@gmail.com</a>.</p><h3>2. Description du service</h3><p>MetaForge est une application client principalement hors-ligne pour l’édition/la gestion des métadonnées d’images (EXIF/IPTC/XMP). Aucun hébergement de vos contenus par le prestataire. Des fonctions Pro optionnelles peuvent être activées.</p><h3>3. Conclusion du contrat, prix & paiement</h3><p>Lorsque des fonctions Pro payantes sont proposées, le contrat est conclu lors de la commande et de sa confirmation. Les prix incluent la TVA légale, sauf indication contraire. Les abonnements sont facturés à l’avance ; durée et résiliation selon la page de commande.</p><h3>4. Droit de rétractation (contenus numériques)</h3><p>Pour les consommateurs de l’UE : le droit de rétractation peut s’éteindre dès le début de l’exécution (activation/téléchargement) après consentement exprès et reconnaissance de la perte du droit.</p><h3>5. Droits d’utilisation</h3><p>Licence simple, non exclusive et non transférable pour un usage personnel. Interdits : revente, sous-licence, re-branding trompeur et contournement des protections techniques.</p><h3>6. Utilisation interdite & sécurité</h3><p>Il est interdit d’injecter des contenus nuisibles (scripts/XSS/liens/« javascript: »), de contourner la sécurité, d’effectuer un scraping automatisé ou d’utiliser l’app à des fins illicites.</p><h3>7. Garantie & responsabilité</h3><p>Logiciel fourni « en l’état ». Responsabilité illimitée en cas de dol, faute lourde et atteinte à la vie, à l’intégrité physique ou à la santé. Par ailleurs, responsabilité limitée aux dommages typiques et prévisibles ; dommages indirects/extrêmes exclus dans la mesure permise par la loi.</p><h3>8. Mises à jour, disponibilité & modifications</h3><p>Aucun droit à une disponibilité ou un périmètre fonctionnel déterminé. Le prestataire peut modifier/remplacer des fonctions de manière raisonnable. Des mises à jour de sécurité/compatibilité peuvent être nécessaires.</p><h3>9. Logiciels tiers & licences</h3><p>L’app peut utiliser des composants tiers (open source inclus). Leurs licences s’appliquent. Le prestataire n’assume aucune responsabilité pour les contenus tiers.</p><h3>10. Protection des données</h3><p>Traitement principalement local sur votre appareil. Le cas échéant, un avis de confidentialité séparé prévaut. Contact par e-mail selon la Section 1.</p><h3>11. Droit applicable & règlement des litiges</h3><p>Droit allemand applicable, à l’exclusion de la CVIM. Les droits impératifs des consommateurs à leur lieu de résidence restent inchangés. Plateforme RLL de l’UE : <em>ec.europa.eu/consumers/odr</em>.</p><h3>12. Dispositions finales</h3><p>La nullité d’une clause n’affecte pas le reste du contrat. La langue du contrat est l’allemand ; les traductions servent la compréhension.</p>`,
+      es: `<h3>1. Ámbito de aplicación & Proveedor</h3><p>Estas condiciones se aplican a todas las ofertas digitales de Mikonsoft28 (incluyendo MetaForge, herramientas de IA, bots y servicios web). Proveedor: Mikonsoft28, Michael Konradi, Ringau 28, 37327 Leinefelde-Worbis, Alemania. Contacto: <a href="mailto:micropart.shop@gmail.com">micropart.shop@gmail.com</a>.</p><h3>2. Descripción del servicio</h3><p>MetaForge es una aplicación cliente principalmente fuera de línea para editar y gestionar metadatos de imágenes (EXIF/IPTC/XMP). El proveedor no aloja tus contenidos. Las funciones Pro opcionales pueden activarse.</p><h3>3. Contrato, precios y pago</h3><p>Cuando se ofrezcan funciones Pro de pago, el contrato se concluye con el pedido y su confirmación. Los precios incluyen el IVA legal cuando proceda, salvo indicación en contrario. Las suscripciones se cobran por adelantado; la duración y cancelación figuran en la página de pedido.</p><h3>4. Derecho de desistimiento (contenidos digitales)</h3><p>Para consumidores de la UE: el derecho de desistimiento puede extinguirse cuando comience la ejecución (activación/descarga) tras tu consentimiento expreso y el reconocimiento de la pérdida de dicho derecho.</p><h3>5. Licencia</h3><p>Recibes una licencia simple, no exclusiva y no transferible para uso propio. Prohibido: reventa, sublicencias, re-branding engañoso y elusión de protecciones técnicas.</p><h3>6. Uso prohibido & seguridad</h3><p>Se prohíbe inyectar contenidos dañinos (scripts/XSS/enlaces/«javascript:»), eludir la seguridad, realizar scraping automatizado o usar la app con fines ilícitos.</p><h3>7. Garantía & responsabilidad</h3><p>El software se suministra «tal cual». Responsabilidad ilimitada por dolo, negligencia grave y daños a la vida, integridad física o salud. En lo demás, responsabilidad limitada a daños típicos y previsibles; quedan excluidos los daños indirectos/consecuenciales cuando la ley lo permita.</p><h3>8. Actualizaciones, disponibilidad & cambios</h3><p>No existe derecho a una disponibilidad o funcionalidad determinada. El proveedor puede modificar o reemplazar funciones cuando sea razonable. Pueden ser necesarias actualizaciones de seguridad/compatibilidad.</p><h3>9. Software de terceros & licencias</h3><p>La app puede usar componentes de terceros (incluido open source). Rigen sus licencias. El proveedor no responde por contenidos de terceros.</p><h3>10. Protección de datos</h3><p>El tratamiento se realiza principalmente de forma local en tu dispositivo. Si existe un aviso de privacidad separado, prevalece. Contacto por correo electrónico según la Sección 1.</p><h3>11. Ley aplicable & resolución de litigios</h3><p>Se aplica la ley alemana, excluida la CISG. No se ven afectados los derechos imperativos de los consumidores en su lugar de residencia. Plataforma europea de RLL: <em>ec.europa.eu/consumers/odr</em>.</p><h3>12. Disposiciones finales</h3><p>La nulidad de una cláusula no afecta al resto del contrato. El idioma del contrato es el alemán; las traducciones facilitan la comprensión.</p>`
+    };
+
+    function openModal(modal){ modal.classList.add('active'); modal.setAttribute('aria-hidden','false'); const close=modal.querySelector('.close'); if(close) close.focus(); }
+    function closeModal(modal){ modal.classList.remove('active'); modal.setAttribute('aria-hidden','true'); }
+    document.querySelectorAll('.close').forEach(btn=>{ btn.addEventListener('click',()=>{ const parent = btn.closest('.modal'); if(parent) closeModal(parent); }); });
+    linkImpressum.addEventListener('click', ()=> openModal(modalImpressum));
+    linkAGB.addEventListener('click', ()=>{ agbLang.value = langUI.value || 'de'; renderAGB(); openModal(modalAGB); });
+    function renderAGB(){ agbContent.innerHTML = AGB[agbLang.value] || AGB.de; }
+    agbLang.addEventListener('change', renderAGB);
+
+    btnUpload.addEventListener('click', ()=> fileInput.click());
+    fileInput.addEventListener('change', onFileSelected);
+
+    async function onFileSelected(e){
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const allowed = ['image/jpeg','image/png','image/tiff','image/jpg'];
+      if (!allowed.includes(file.type)) { alert('Nur Bilder (JPEG, PNG, TIFF) sind erlaubt.'); return; }
+      if (file.size > 50 * 1024 * 1024) { alert('Datei zu groß (Limit: 50 MB).'); return; }
+      const dataUrl = await readFileAsDataURL(file);
+      const id = cryptoRandomId();
+      const item = { id, name: sanitizeInput(file.name), dataUrl, size: file.size, type: file.type, metadata:{ title:'', description:'', keywords:[], iptc:{}, xmp:{} } };
+      appState.images.push(item);
+      appState.currentIndex = appState.images.length - 1;
+      safeSetLocal('metaforge_images', appState.images.map(i=>({id:i.id,name:i.name,size:i.size,type:i.type})));
+      renderThumbs(); renderCurrent();
+    }
+
+    function readFileAsDataURL(file){ return new Promise((resolve,reject)=>{ const fr=new FileReader(); fr.onload=()=>resolve(fr.result); fr.onerror=()=>reject(fr.error); fr.readAsDataURL(file); }); }
+    function cryptoRandomId(){ try{ return ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)); }catch(e){ return String(Date.now())+'-'+Math.floor(Math.random()*100000);} }
+
+    function renderThumbs(){
+      thumbs.innerHTML = '';
+      appState.images.forEach((img, idx) => {
+        const div = document.createElement('div'); div.className='thumb'; div.title=img.name; div.setAttribute('data-index', idx);
+        const im = document.createElement('img'); im.alt = sanitizeInput(img.name); im.src = img.dataUrl;
+        div.appendChild(im);
+        div.addEventListener('click', ()=>{ appState.currentIndex = idx; renderCurrent(); });
+        thumbs.appendChild(div);
+      });
+    }
+
+    function renderCurrent(){
+      const idx = appState.currentIndex;
+      if (idx === -1 || !appState.images[idx]) {
+        previewImage.style.display = 'none'; previewPlaceholder.style.display = 'block';
+        summaryCurrent.textContent = '—'; sanitizedPreview.textContent = 'keine daten'; return;
+      }
+      const item = appState.images[idx];
+      previewImage.src = item.dataUrl; previewImage.style.display='block'; previewPlaceholder.style.display='none';
+      summaryCurrent.textContent = item.name + ' • ' + formatBytes(item.size);
+      titleInput.value = sanitizeInput(item.metadata.title || '');
+      descInput.value = sanitizeInput(item.metadata.description || '');
+      keywordsInput.value = (item.metadata.keywords || []).map(k=>sanitizeInput(k)).join(', ');
+      locationCity.value = sanitizeInput(item.metadata.iptc?.locationCity || '');
+      locationCountry.value = sanitizeInput(item.metadata.iptc?.locationCountry || '');
+      licensorName.value = sanitizeInput(item.metadata.iptc?.licensorName || '');
+      aidata.value = sanitizeInput(item.metadata.xmp?.aidata || '');
+      updateSanitizedPreview();
+    }
+
+    function formatBytes(b){ if (b===0) return '0 B'; const k=1024,s=['B','KB','MB','GB','TB']; const i=Math.floor(Math.log(b)/Math.log(k)); return parseFloat((b/Math.pow(k,i)).toFixed(2))+' '+s[i]; }
+
+    removeBtn.addEventListener('click', ()=>{
+      const idx = appState.currentIndex; if (idx === -1) { alert('Kein Bild ausgewählt.'); return; }
+      const ok = confirm('Aktuelles Bild entfernen?'); if (!ok) return;
+      appState.images.splice(idx,1); appState.currentIndex = appState.images.length ? Math.max(0, idx-1) : -1;
+      renderThumbs(); renderCurrent(); safeSetLocal('metaforge_images', appState.images.map(i=>({id:i.id,name:i.name,size:i.size,type:i.type})));
+      logSecurity('Bild entfernt (benutzeraktion).');
+    });
+    btnRemoveAll.addEventListener('click', ()=>{
+      const ok = confirm('Alle Bilder entfernen?'); if (!ok) return;
+      appState.images=[]; appState.currentIndex=-1; renderThumbs(); renderCurrent(); safeSetLocal('metaforge_images', []);
+      logSecurity('Alle Bilder entfernt (benutzeraktion).');
+    });
+
+    btnTogglePro.addEventListener('click', ()=>{
+      appState.proMode = !appState.proMode;
+      proFields.style.display = appState.proMode ? 'block' : 'none';
+      btnTogglePro.textContent = appState.proMode ? 'Pro: IPTC/XMP (AN)' : 'Pro: IPTC/XMP';
+      logSecurity('Pro Mode ' + (appState.proMode ? 'aktiviert' : 'deaktiviert'));
+    });
+
+    btnApplyMeta.addEventListener('click', ()=>{
+      const idx = appState.currentIndex; if (idx === -1) { alert('Kein Bild zum Anwenden ausgewählt.'); return; }
+      const sanitizeEnabled = document.getElementById('autoSan').checked;
+      const t = sanitizeEnabled ? sanitizeInput(titleInput.value) : titleInput.value;
+      const d = sanitizeEnabled ? sanitizeInput(descInput.value) : descInput.value;
+      const kw = sanitizeEnabled ? sanitizeInput(keywordsInput.value) : keywordsInput.value;
+      const kws = kw.split(',').map(k=>sanitizeInput(k)).filter(k=>k);
+      const locCity = sanitizeEnabled ? sanitizeInput(locationCity.value) : locationCity.value;
+      const locCountry = sanitizeEnabled ? sanitizeInput(locationCountry.value) : locationCountry.value;
+      const licName = sanitizeEnabled ? sanitizeInput(licensorName.value) : licensorName.value;
+      const aData = sanitizeEnabled ? sanitizeInput(aidata.value) : aidata.value;
+
+      appState.images[idx].metadata.title = t;
+      appState.images[idx].metadata.description = d;
+      appState.images[idx].metadata.keywords = kws;
+      appState.images[idx].metadata.iptc = { locationCity: locCity, locationCountry: locCountry, licensorName: licName };
+      appState.images[idx].metadata.xmp = { aidata: aData };
+      updateSanitizedPreview(); logSecurity('Metadaten angewendet (sanitized).'); alert('Metadaten angewendet (sicher gefiltert).');
+    });
+
+    btnClearMeta.addEventListener('click', ()=>{
+      if (!confirm('Eingaben wirklich zurücksetzen?')) return;
+      titleInput.value=''; descInput.value=''; keywordsInput.value='';
+      locationCity.value=''; locationCountry.value=''; licensorName.value=''; aidata.value='';
+      updateSanitizedPreview();
+    });
+
+    function updateSanitizedPreview(){
+      const idx = appState.currentIndex; if (idx === -1) { sanitizedPreview.textContent = 'keine daten'; return; }
+      const md = appState.images[idx].metadata || {};
+      const obj = { title: md.title||'', description: md.description||'', keywords: md.keywords||[], iptc: md.iptc||{}, xmp: md.xmp||{} };
+      sanitizedPreview.textContent = JSON.stringify(obj, null, 2);
+    }
+
+    btnExport.addEventListener('click', ()=>{
+      if (appState.images.length === 0) { alert('Keine Bilder zum Export.'); return; }
+      const out = appState.images.map(img => ({
+        id: sanitizeInput(img.id), name: sanitizeInput(img.name), type: sanitizeInput(img.type), size: img.size,
+        metadata: {
+          title: sanitizeInput(img.metadata.title || ''),
+          description: sanitizeInput(img.metadata.description || ''),
+          keywords: (img.metadata.keywords || []).map(k => sanitizeInput(k)),
+          iptc: {
+            locationCity: sanitizeInput(img.metadata.iptc?.locationCity || ''),
+            locationCountry: sanitizeInput(img.metadata.iptc?.locationCountry || ''),
+            licensorName: sanitizeInput(img.metadata.iptc?.licensorName || '')
+          },
+          xmp: { aidata: sanitizeInput(img.metadata.xmp?.aidata || '') }
+        }
+      }));
+      const blob = new Blob([JSON.stringify(out, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'metaforge_metadata_export.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      logSecurity('Metadaten exportiert (JSON).');
+    });
+
+    function logSecurity(msg){
+      const time = (new Date()).toLocaleTimeString();
+      securityLog.textContent = `${time} — ${msg}`;
+      let hist = safeGetLocal('metaforge_log', []); if (!Array.isArray(hist)) hist = [];
+      hist.unshift({t:Date.now(), m:msg}); if (hist.length>20) hist.length = 20; safeSetLocal('metaforge_log', hist);
+    }
+
+    (function initFromLocal(){
+      const stored = safeGetLocal('metaforge_images', []);
+      if (Array.isArray(stored) && stored.length>0){
+        stored.forEach(s=>{
+          appState.images.push({ id:s.id, name:s.name, dataUrl:'', size:s.size, type:s.type, metadata:{ title:'', description:'', keywords:[], iptc:{}, xmp:{} } });
+        });
+        appState.currentIndex = 0; renderThumbs(); renderCurrent(); logSecurity('Lokale Zusammenfassung geladen (keine Bilddaten).');
+      }
+    })();
+
+    langUI.addEventListener('change', ()=>{ appState.uiLang = langUI.value; agbLang.value = appState.uiLang; renderAGB(); });
+    agbLang.value = langUI.value = appState.uiLang = 'de'; renderAGB();
+
+    document.addEventListener('keydown', (e)=>{ if (e.key === 'Escape') { document.querySelectorAll('.modal.active').forEach(m=>closeModal(m)); } });
+
+    document.querySelectorAll('input[type="text"], textarea').forEach(el=>{
+      el.addEventListener('paste', (ev)=>{
+        ev.preventDefault();
+        let txt = (ev.clipboardData || window.clipboardData).getData('text'); txt = sanitizeInput(txt);
+        if (el.selectionStart !== undefined) {
+          const start = el.selectionStart, end = el.selectionEnd, val = el.value;
+          el.value = val.slice(0,start) + txt + val.slice(end);
+          el.selectionStart = el.selectionEnd = start + txt.length;
+        } else { el.value = txt; }
+      });
+    });
+
+    window.MetaForge = {
+      getStateSafe: function(){
+        return JSON.parse(JSON.stringify(appState.images.map(img=>({
+          id: sanitizeInput(img.id), name: sanitizeInput(img.name), size: img.size, type: sanitizeInput(img.type),
+          metadata: {
+            title: sanitizeInput(img.metadata.title || ''),
+            description: sanitizeInput(img.metadata.description || ''),
+            keywords: (img.metadata.keywords||[]).map(k=>sanitizeInput(k)),
+            iptc: { locationCity: sanitizeInput(img.metadata.iptc?.locationCity || ''), locationCountry: sanitizeInput(img.metadata.iptc?.locationCountry || ''), licensorName: sanitizeInput(img.metadata.iptc?.licensorName || '') },
+            xmp: { aidata: sanitizeInput(img.metadata.xmp?.aidata || '') }
+          }
+        }))));
+      },
+      sanitizeInput: sanitizeInput
+    };
+
+    renderThumbs(); renderCurrent(); logSecurity('MetaForge v44 Secure initialisiert.');
+  </script>
+</body>
+</html>

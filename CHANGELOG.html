@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MetaForge – Changelog</title>
+<style>
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;padding:20px;max-width:900px;margin:0 auto;background:#f7f8fb;color:#222}
+h1{margin:0 0 10px 0}
+.version{background:#fff;border-radius:12px;box-shadow:0 8px 22px rgba(0,0,0,.08);padding:16px 18px;margin:14px 0;border-left:6px solid #667eea}
+.version h2{margin:0 0 8px 0;color:#667eea}
+ul{margin:8px 0 0 18px}
+a.file{display:inline-block;margin-top:8px;text-decoration:underline;color:#334bd3}
+.small{color:#666;font-size:0.9rem}
+</style></head><body>
+<h1>MetaForge – Versionsübersicht</h1>
+<p class="small">Erstellt am 2025-10-09 10:33 UTC</p>
+
+<div class="version">
+  <h2>v44 Secure</h2>
+  <p>Schwerpunkt: Sicherheit & Stabilität.</p>
+  <ul>
+    <li>Strenge Content-Security-Policy (CSP)</li>
+    <li>Sanitizer für alle Eingaben (blockt &lt;script&gt;, onerror, javascript: usw.)</li>
+    <li>MIME- & Größenprüfung beim Upload (JPEG/PNG/TIFF, 50&nbsp;MB Limit)</li>
+    <li>Deaktiviertes <code>eval</code> / <code>Function</code>, sicheres <code>innerHTML</code>-Fallback</li>
+    <li>Lokale Speicherung mit JSON-Validierung</li>
+    <li>Mehrsprachige AGB (DE/EN/FR/ES), Modale (Impressum/AGB)</li>
+    <li>Remove-Button oben rechts, Thumbnails/Summary-Update</li>
+  </ul>
+  <a class="file" href="./metaforge_v44_secure.html">metaforge_v44_secure.html öffnen</a>
+</div>
+
+<div class="version">
+  <h2>v43 All-in-One</h2>
+  <p>Erste vollständige Fassung im Impressum-Look.</p>
+  <ul>
+    <li>Header/Footers mit Modals (Impressum & AGB)</li>
+    <li>Mehrsprachige UI (DE/EN/FR/ES)</li>
+    <li>Remove-Button im Vorschaufenster</li>
+    <li>Grundlegender AGB-Text (später durch v44 ersetzt)</li>
+  </ul>
+  <a class="file" href="./metaforge_v43_all_in_one.html">metaforge_v43_all_in_one.html öffnen</a>
+</div>
+
+</body></html>
