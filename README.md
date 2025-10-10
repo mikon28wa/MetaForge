@@ -93,7 +93,7 @@ python -m http.server 8000  # Dann http://localhost:8000 öffnen
 
 1. **Repository klonen**
    ```bash
-   git clone https://github.com/yourusername/metaforge.git
+   git clone https://github.com/mikon28wa/metaforge.git
    cd metaforge
    ```
 
@@ -114,7 +114,7 @@ python -m http.server 8000  # Dann http://localhost:8000 öffnen
 #### GitHub Pages
 ```bash
 # Repository Settings → Pages → Source: main branch
-# URL: https://yourusername.github.io/metaforge/
+# URL: https:/mikon28wa.github.io/metaforge/
 ```
 
 #### Firebase Hosting
@@ -356,7 +356,7 @@ in the Software without restriction...
 
 - 🌐 Website: [mikonsoft28.com](https://mikonsoft28.com)
 - 📧 Email: contact@mikonsoft28.com
-- 💼 GitHub: [@mikonsoft28](https://github.com/mikonsoft28)
+- 💼 GitHub: [@mikonsoft28](https://github.com/mikon28wa)
 - 🐦 Twitter: [@mikonsoft28](https://twitter.com/mikonsoft28)
 
 ## 🙏 Danksagungen
@@ -373,7 +373,7 @@ in the Software without restriction...
 
 **⭐ Wenn dir MetaForge gefällt, gib dem Projekt einen Stern! ⭐**
 
-Made with ❤️ by [Mikonsoft28](https://github.com/mikonsoft28)
+Made with ❤️ by [Mikonsoft28](https://github.com/mikon28wa)
 
 [⬆ Zurück nach oben](#-metaforge-pro)
 
