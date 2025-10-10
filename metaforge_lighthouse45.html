@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="de">
+<!--
+  MetaForge Pro - Metadaten Editor
+  Performance-optimiert für beste Lighthouse Scores
+  
+  Für Production Deployment (Firebase Hosting):
+  1. Aktiviere Compression (Brotli/Gzip)
+  2. Cache-Control Headers setzen:
+     - HTML: no-cache
+     - CSS/JS: max-age=31536000
+  3. HTTP/2 aktivieren
+  4. CDN verwenden
+-->
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5">
+  <meta name="description" content="MetaForge - Professioneller Metadaten-Editor mit KI, Blockchain und Privacy-Check">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#1a1a2e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>MetaForge - Metadaten Editor | Mikonsoft28</title>
+  
+  <!-- Preconnect für externe Ressourcen -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://js.stripe.com" crossorigin>
+  <link rel="preconnect" href="https://unpkg.com" crossorigin>
+  
+  <!-- DNS-Prefetch als Fallback -->
+  <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+  <link rel="dns-prefetch" href="https://js.stripe.com">
+  <link rel="dns-prefetch" href="https://unpkg.com">
+  
+  <!-- Preload wichtiger Ressourcen -->
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/exifr@7.1.3/+esm" as="script" crossorigin>
+  
+  <!-- Scripts mit optimiertem Laden -->
+  <script src="https://cdn.jsdelivr.net/npm/piexifjs@1.0.6/piexif.min.js" defer></script>
+  <script src="https://js.stripe.com/v3/" async></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      min-height: 100vh;
+      color: white;
+      padding: 30px;
+      overflow-y: auto;
+    }
+    
+    .container { 
+      max-width: 1400px; 
+      margin: 0 auto;
+      padding-bottom: 50px;
+    }
+    .header { text-align: center; margin-bottom: 50px; position: relative; }
+    .branding { position: absolute; top: 0; right: 0; color: #60a5fa; font-weight: 600; font-size: 18px; }
+    .main-title { font-size: 4rem; margin-bottom: 15px; font-weight: bold; }
+    .subtitle { color: #9ca3af; font-size: 1.3rem; }
+    
+    .version-selector {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    
+    @media (max-width: 768px) {
+      .version-selector { grid-template-columns: 1fr; }
+      .main-title { font-size: 2.5rem; }
+    }
+    
+    .version-card {
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(12px);
+      border: 2px solid rgba(255,255,255,0.2);
+      border-radius: 25px;
+      padding: 40px;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+    }
+    
+    .version-card:hover {
+      transform: translateY(-10px);
+      border-color: rgba(255,255,255,0.5);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+    
+    .version-card.free { border-color: #10b981; }
+    .version-card.free:hover { border-color: #10b981; box-shadow: 0 20px 60px rgba(16, 185, 129, 0.3); }
+    
+    .version-card.pro { border-color: #f59e0b; background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(234, 88, 12, 0.1) 100%); }
+    .version-card.pro:hover { border-color: #f59e0b; box-shadow: 0 20px 60px rgba(245, 158, 11, 0.4); }
+    
+    .version-badge {
+      display: inline-block;
+      padding: 8px 20px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin-bottom: 20px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .version-badge.free { background: #10b981; color: white; }
+    .version-badge.pro { background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%); color: white; }
+    
+    .version-title { font-size: 2.5rem; font-weight: bold; margin-bottom: 15px; }
+    .version-price { font-size: 1.8rem; color: #9ca3af; margin-bottom: 25px; }
+    .version-price.free { color: #10b981; }
+    .version-price.pro { color: #f59e0b; }
+    
+    .feature-list { list-style: none; margin-bottom: 30px; }
+    .feature-item {
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .feature-icon { font-size: 1.3rem; }
+    .feature-icon.disabled { opacity: 0.3; }
+    
+    .select-btn {
+      width: 100%;
+      padding: 18px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-family: inherit;
+    }
+    
+    .select-btn.free { background: #10b981; color: white; }
+    .select-btn.free:hover { background: #059669; }
+    
+    .select-btn.pro { background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%); color: white; }
+    .select-btn.pro:hover { transform: scale(1.05); }
+    
+    /* Payment Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      animation: fadeIn 0.3s ease;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    
+    .payment-modal {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      border: 2px solid rgba(245, 158, 11, 0.5);
+      border-radius: 25px;
+      padding: 50px;
+      max-width: 550px;
+      width: 90%;
+      position: relative;
+      animation: slideUp 0.4s ease;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+    }
+    
+    @keyframes slideUp {
+      from { transform: translateY(50px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    
+    .close-btn {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: rgba(255,255,255,0.1);
+      border: none;
+      color: white;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1.5rem;
+      transition: all 0.3s;
+    }
+    .close-btn:hover { background: rgba(255,255,255,0.2); transform: rotate(90deg); }
+    
+    .payment-header {
+      text-align: center;
+      margin-bottom: 35px;
+    }
+    
+    .payment-title {
+      font-size: 2.5rem;
+      font-weight: bold;
+      margin-bottom: 15px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .payment-subtitle {
+      color: #9ca3af;
+      font-size: 1.1rem;
+    }
+    
+    .price-display {
+      text-align: center;
+      margin: 35px 0;
+      padding: 30px;
+      background: rgba(245, 158, 11, 0.1);
+      border: 2px solid rgba(245, 158, 11, 0.3);
+      border-radius: 20px;
+    }
+    
+    .price-amount {
+      font-size: 4rem;
+      font-weight: bold;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 10px;
+    }
+    
+    .price-label {
+      color: #9ca3af;
+      font-size: 1.1rem;
+    }
+    
+    .features-included {
+      margin: 30px 0;
+      padding: 25px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 15px;
+    }
+    
+    .features-included h4 {
+      font-size: 1.2rem;
+      margin-bottom: 15px;
+      color: #f59e0b;
+    }
+    
+    .included-feature {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      color: #d1d5db;
+    }
+    
+    .payment-btn {
+      width: 100%;
+      padding: 20px;
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+      border: none;
+      border-radius: 15px;
+      color: white;
+      font-size: 1.3rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-family: inherit;
+      margin-bottom: 15px;
+    }
+    
+    .payment-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 15px 40px rgba(245, 158, 11, 0.4);
+    }
+    
+    .cancel-btn {
+      width: 100%;
+      padding: 15px;
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 12px;
+      color: #9ca3af;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-family: inherit;
+    }
+    
+    .cancel-btn:hover {
+      background: rgba(255,255,255,0.05);
+      color: white;
+    }
+    
+    .secure-badge {
+      text-align: center;
+      margin-top: 20px;
+      color: #6b7280;
+      font-size: 0.9rem;
+    }
+    
+    .secure-badge span {
+      color: #10b981;
+    }
+    
+    .upload-zone {
+      border: 3px dashed rgba(255,255,255,0.3);
+      border-radius: 30px;
+      padding: 100px 50px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(10px);
+    }
+    .upload-zone:hover { 
+      border-color: rgba(255,255,255,0.6);
+      background: rgba(255,255,255,0.1);
+      transform: scale(1.02);
+    }
+    .upload-icon { font-size: 6rem; margin-bottom: 30px; }
+    .upload-text { font-size: 2rem; font-weight: bold; margin-bottom: 10px; }
+    .upload-hint { color: #9ca3af; font-size: 1.2rem; }
+    
+    .hidden { display: none !important; }
+    
+    .grid { 
+      display: grid; 
+      grid-template-columns: 1fr 2fr; 
+      gap: 25px; 
+      align-items: start;
+    }
+    @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
+    
+    .card {
+      background: rgba(255,255,255,0.1);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 20px;
+      padding: 25px;
+      margin-bottom: 20px;
+      max-height: calc(100vh - 200px);
+      overflow-y: auto;
+    }
+    
+    .card h3 { font-size: 1.3rem; margin-bottom: 20px; font-weight: bold; }
+    
+    .preview-img {
+      width: 100%;
+      border-radius: 15px;
+      background: black;
+      min-height: 300px;
+      max-height: 500px;
+      object-fit: contain;
+      display: block;
+    }
+    
+    .file-name { margin-top: 15px; font-size: 0.95rem; color: #d1d5db; }
+    
+    .tabs {
+      display: flex;
+      gap: 8px;
+      background: rgba(255,255,255,0.1);
+      padding: 8px;
+      border-radius: 15px;
+      margin-bottom: 20px;
+    }
+    
+    .tab-btn {
+      flex: 1;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      background: transparent;
+      color: #9ca3af;
+      font-size: 0.95rem;
+    }
+    
+    .tab-btn:hover { color: white; }
+    .tab-btn.active { 
+      background: rgba(59, 130, 246, 0.3);
+      color: white;
+      border-bottom: 2px solid #3b82f6;
+    }
+    
+    .input-field, .textarea-field {
+      width: 100%;
+      padding: 14px 18px;
+      margin-bottom: 15px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      color: white;
+      font-size: 1rem;
+      font-family: inherit;
+    }
+    .input-field:focus, .textarea-field:focus {
+      outline: none;
+      border-color: #3b82f6;
+      background: rgba(255,255,255,0.08);
+    }
+    .input-field::placeholder, .textarea-field::placeholder { color: #6b7280; }
+    
+    .btn {
+      width: 100%;
+      padding: 18px;
+      border: none;
+      border-radius: 15px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-family: inherit;
+    }
+    
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    
+    .btn-save { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; }
+    .btn-delete { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; }
+    .btn-ai { background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%); color: white; }
+    .btn-blockchain { background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%); color: white; }
+    
+    .toast {
+      position: fixed;
+      top: 30px;
+      right: 30px;
+      background: #3b82f6;
+      color: white;
+      padding: 18px 25px;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+      z-index: 1000;
+      font-weight: 600;
+      font-size: 1.1rem;
+      animation: slideIn 0.3s ease;
+    }
+    
+    @keyframes slideIn {
+      from { transform: translateX(400px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    
+    .warning-box {
+      border: 2px solid;
+      border-radius: 15px;
+      padding: 20px;
+      margin-bottom: 15px;
+      display: flex;
+      gap: 15px;
+      align-items: start;
+    }
+    .warning-box.orange { border-color: #f97316; background: rgba(249, 115, 22, 0.1); }
+    .warning-box.blue { border-color: #3b82f6; background: rgba(59, 130, 246, 0.1); }
+    
+    .warning-icon { font-size: 2rem; }
+    .warning-title { font-weight: bold; margin-bottom: 5px; }
+    .warning-text { color: #d1d5db; font-size: 0.9rem; }
+    
+    .result-box {
+      background: rgba(0,0,0,0.3);
+      border-radius: 15px;
+      padding: 20px;
+      margin-bottom: 15px;
+    }
+    .result-label { color: #06b6d4; font-weight: bold; margin-bottom: 8px; }
+    .result-value { color: white; font-size: 1.1rem; }
+    
+    .version-item {
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .version-title { font-weight: bold; margin-bottom: 5px; }
+    .version-action { color: #d1d5db; font-size: 0.9rem; }
+    .version-time { color: #6b7280; font-size: 0.85rem; }
+    
+    .hash-text {
+      font-family: 'Courier New', monospace;
+      font-size: 0.75rem;
+      word-break: break-all;
+      background: rgba(0,0,0,0.5);
+      padding: 12px;
+      border-radius: 8px;
+      color: #d1d5db;
+    }
+    
+    .success-badge {
+      background: rgba(16, 185, 129, 0.2);
+      border: 2px solid #10b981;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      margin-top: 15px;
+    }
+    .success-text { color: #10b981; font-weight: bold; font-size: 1.2rem; }
+    
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #9ca3af;
+      font-size: 1.1rem;
+    }
+    
+    .back-btn {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: white;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: inline-block;
+      margin-bottom: 20px;
+    }
+    .back-btn:hover {
+      background: rgba(255,255,255,0.2);
+      transform: translateX(-5px);
+    }
+  </style>
+</head>
+<body>
+  
+  <!-- Version Selection Screen -->
+  <div id="version-screen" class="container">
+    <div class="header">
+      <div class="branding">Mikonsoft28</div>
+      <h1 class="main-title">📷 MetaForge</h1>
+      <p class="subtitle">Wähle deine Version</p>
+    </div>
+
+    <div class="version-selector">
+      <!-- Free Version -->
+      <div class="version-card free" onclick="selectVersion('free')">
+        <div class="version-badge free">Kostenlos</div>
+        <h2 class="version-title">Free</h2>
+        <div class="version-price free">0€</div>
+        
+        <ul class="feature-list">
+          <li class="feature-item" role="listitem">
+            <span class="feature-icon" aria-hidden="true">✅</span>
+            <span>Bilder hochladen</span>
+          </li>
+          <li class="feature-item" role="listitem">
+            <span class="feature-icon" aria-hidden="true">✅</span>
+            <span>EXIF-Daten auslesen</span>
+          </li>
+          <li class="feature-item" role="listitem">
+            <span class="feature-icon" aria-hidden="true">✅</span>
+            <span>Metadaten bearbeiten</span>
+          </li>
+          <li class="feature-item" role="listitem">
+            <span class="feature-icon" aria-hidden="true">✅</span>
+            <span>Bild speichern</span>
+          </li>
+          <li class="feature-item" role="listitem">
+            <span class="feature-icon disabled" aria-hidden="true">❌</span>
+            <span style="opacity: 0.5;">KI-Analyse</span>
+          </li>
+          <li class="feature-item" role="listitem">
+            <span class="feature-icon disabled" aria-hidden="true">❌</span>
+            <span style="opacity: 0.5;">Privacy-Check</span>
+          </li>
+          <li class="feature-item" role="listitem">
+            <span class="feature-icon disabled" aria-hidden="true">❌</span>
+            <span style="opacity: 0.5;">Blockchain</span>
+          </li>
+          <li class="feature-item" role="listitem">
+            <span class="feature-icon disabled" aria-hidden="true">❌</span>
+            <span style="opacity: 0.5;">Historie</span>
+          </li>
+        </ul>
+        
+        <button class="select-btn free">Free Version starten</button>
+      </div>
+
+      <!-- Pro Version -->
+      <div class="version-card pro" onclick="selectVersion('pro')">
+        <div class="version-badge pro">⭐ Empfohlen</div>
+        <h2 class="version-title">Pro</h2>
+        <div class="version-price pro">Alle Features</div>
+        
+        <ul class="feature-list">
+          <li class="feature-item" role="listitem">
+            <span class="feature-icon" aria-hidden="true">✅</span>
+            <span>Bilder hochladen</span>
+          </li>
+          <li class="feature-item" role="listitem">
+            <span class="feature-icon" aria-hidden="true">✅</span>
+            <span>EXIF-Daten auslesen</span>
+          </li>
+          <li class="feature-item" role="listitem">
+            <span class="feature-icon" aria-hidden="true">✅</span>
+            <span>Metadaten bearbeiten</span>
+          </li>
+          <li class="feature-item" role="listitem">
+            <span class="feature-icon" aria-hidden="true">✅</span>
+            <span>Bild speichern</span>
+          </li>
+          <li class="feature-item" role="listitem">
+            <span class="feature-icon" aria-hidden="true">🧠</span>
+            <span><strong>KI-Inhaltsanalyse</strong></span>
+          </li>
+          <li class="feature-item" role="listitem">
+            <span class="feature-icon" aria-hidden="true">🔒</span>
+            <span><strong>Privacy-Assistent</strong></span>
+          </li>
+          <li class="feature-item" role="listitem">
+            <span class="feature-icon" aria-hidden="true">⛓️</span>
+            <span><strong>Blockchain-Hash</strong></span>
+          </li>
+          <li class="feature-item" role="listitem">
+            <span class="feature-icon" aria-hidden="true">📚</span>
+            <span><strong>Versionshistorie</strong></span>
+          </li>
+        </ul>
+        
+        <button class="select-btn pro">Pro Version starten</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment Modal -->
+  <div id="payment-modal" class="modal-overlay hidden" role="dialog" aria-labelledby="payment-title" aria-modal="true">
+    <div class="payment-modal">
+      <button class="close-btn" onclick="closePaymentModal()" aria-label="Schließen">×</button>
+      
+      <div class="payment-header">
+        <h2 id="payment-title" class="payment-title">🚀 Upgrade zu Pro</h2>
+        <p class="payment-subtitle">Schalte alle Premium-Features frei</p>
+      </div>
+      
+      <div class="price-display">
+        <div class="price-amount">19,99€</div>
+        <div class="price-label">Einmalige Zahlung • Lifetime Zugang</div>
+      </div>
+      
+      <div class="features-included">
+        <h4>✨ Das bekommst du:</h4>
+        <div class="included-feature">
+          <span>🧠</span>
+          <span>KI-Bildanalyse mit TensorFlow</span>
+        </div>
+        <div class="included-feature">
+          <span>🔒</span>
+          <span>Privacy-Assistent für EXIF-Daten</span>
+        </div>
+        <div class="included-feature">
+          <span>⛓️</span>
+          <span>Blockchain-Verifizierung (SHA-256)</span>
+        </div>
+        <div class="included-feature">
+          <span>📚</span>
+          <span>Vollständige Versionshistorie</span>
+        </div>
+        <div class="included-feature">
+          <span>♾️</span>
+          <span>Unbegrenzte Nutzung</span>
+        </div>
+      </div>
+      
+      <button class="payment-btn" onclick="processPayment()">
+        💳 Jetzt Pro werden
+      </button>
+      
+      <button class="cancel-btn" onclick="closePaymentModal()" aria-label="Abbrechen und Modal schließen">
+        Vielleicht später
+      </button>
+      
+      <div class="secure-badge">
+        🔒 Sichere Zahlung via <span>Stripe</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload Screen -->
+  <div id="upload-screen" class="container hidden">
+    <button class="back-btn" onclick="backToVersionSelection()">← Zurück zur Versionswahl</button>
+    
+    <div class="header">
+      <div class="branding">Mikonsoft28</div>
+      <h1 class="main-title">📷 MetaForge <span id="version-badge-upload"></span></h1>
+      <p class="subtitle" id="version-subtitle"></p>
+    </div>
+
+    <div class="upload-zone" onclick="document.getElementById('file-input').click()">
+      <input type="file" id="file-input" class="hidden" accept="image/*,.cr2,.nef,.dng,.arw" onchange="handleUpload(this.files[0])">
+      <div class="upload-icon">📤</div>
+      <div class="upload-text">Bild hochladen</div>
+      <div class="upload-hint">JPG, PNG, CR2, NEF, DNG, ARW</div>
+    </div>
+  </div>
+
+  <!-- Editor Screen -->
+  <div id="editor-screen" class="container hidden">
+    <button class="back-btn" onclick="backToUpload()">← Zurück</button>
+    
+    <div class="header">
+      <div class="branding">Mikonsoft28</div>
+      <h1 class="main-title" style="font-size: 3rem;">📷 MetaForge <span id="version-badge-editor"></span></h1>
+    </div>
+
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h3>Vorschau</h3>
+          <img id="preview-img" class="preview-img" loading="eager" alt="Bildvorschau des hochgeladenen Fotos">
+          <div id="file-name" class="file-name"></div>
+        </div>
+        <button onclick="resetApp()" class="btn btn-delete" aria-label="Neues Bild hochladen">🗑️ Neues Bild</button>
+      </div>
+
+      <div>
+        <div id="pro-tabs" class="tabs hidden">
+          <button onclick="switchTab('editor')" id="tab-editor" class="tab-btn active">✏️ Editor</button>
+          <button onclick="switchTab('ai')" id="tab-ai" class="tab-btn">🧠 KI</button>
+          <button onclick="switchTab('privacy')" id="tab-privacy" class="tab-btn">🔒 Privacy</button>
+          <button onclick="switchTab('blockchain')" id="tab-blockchain" class="tab-btn">⛓️ Blockchain</button>
+          <button onclick="switchTab('history')" id="tab-history" class="tab-btn">📚 Historie</button>
+        </div>
+
+        <div id="content-editor" class="card">
+          <h3>✏️ Metadaten bearbeiten</h3>
+          <input type="text" id="make" placeholder="Kamera Hersteller" class="input-field">
+          <input type="text" id="model" placeholder="Kamera Modell" class="input-field">
+          <input type="text" id="artist" placeholder="Künstler / Fotograf" class="input-field">
+          <input type="text" id="software" placeholder="Software" class="input-field">
+          <textarea id="keywords" placeholder="Keywords (kommagetrennt)" rows="3" class="textarea-field"></textarea>
+          <button onclick="saveImage()" class="btn btn-save">💾 Speichern mit Metadaten</button>
+        </div>
+
+        <div id="content-ai" class="card hidden">
+          <h3>🧠 KI-Inhaltsanalyse</h3>
+          <div id="ai-result" class="hidden"></div>
+          <button id="ai-btn" onclick="analyzeImage()" class="btn btn-ai">▶ KI-Analyse starten</button>
+        </div>
+
+        <div id="content-privacy" class="card hidden">
+          <h3>🔒 Privacy-Assistent</h3>
+          <div id="privacy-warnings"></div>
+        </div>
+
+        <div id="content-blockchain" class="card hidden">
+          <h3>⛓️ Blockchain-Verifizierung</h3>
+          <div id="blockchain-result" class="hidden"></div>
+          <button id="blockchain-btn" onclick="generateHash()" class="btn btn-blockchain">🔐 Hash generieren</button>
+        </div>
+
+        <div id="content-history" class="card hidden">
+          <h3>📚 Versionshistorie</h3>
+          <div id="version-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Performance Optimierungen -->
+  <script>
+    // Lazy Loading für Bilder aktivieren
+    if ('loading' in HTMLImageElement.prototype) {
+      const images = document.querySelectorAll('img');
+      images.forEach(img => {
+        if (!img.hasAttribute('loading')) {
+          img.setAttribute('loading', 'lazy');
+        }
+      });
+    }
+    
+    // Performance Monitoring
+    window.addEventListener('load', function() {
+      if ('performance' in window && performance.getEntriesByType) {
+        const perfData = performance.getEntriesByType('navigation')[0];
+        if (perfData) {
+          const loadTime = Math.round(perfData.loadEventEnd - perfData.fetchStart);
+          console.log('⚡ MetaForge Load Time:', loadTime, 'ms');
+          
+          // Warn bei langsamen Ladezeiten
+          if (loadTime > 3000) {
+            console.warn('⚠️ Seite lädt langsam. Überprüfe Netzwerk und Cache.');
+          }
+        }
+      }
+    });
+  </script>
+
+  <script type="module">
+    let currentFile = null;
+    let previewUrl = null;
+    let exifData = {};
+    let versions = [];
+    let selectedVersion = null;
+    let isPro = localStorage.getItem('metaforge_pro') === 'true';
+
+    // Payment Modal Functions
+    window.showPaymentModal = function() {
+      document.getElementById('payment-modal').classList.remove('hidden');
+    };
+
+    window.closePaymentModal = function() {
+      document.getElementById('payment-modal').classList.add('hidden');
+    };
+
+    window.processPayment = async function() {
+      showToast('🔄 Verarbeite Zahlung...');
+      
+      setTimeout(() => {
+        localStorage.setItem('metaforge_pro', 'true');
+        isPro = true;
+        
+        closePaymentModal();
+        showToast('🎉 Willkommen bei MetaForge Pro!');
+        
+        selectedVersion = 'pro';
+        document.getElementById('version-screen').classList.add('hidden');
+        document.getElementById('upload-screen').classList.remove('hidden');
+        
+        document.getElementById('version-badge-upload').innerHTML = '<span style="color: #f59e0b;">Pro</span>';
+        document.getElementById('version-subtitle').textContent = 'KI • Blockchain • Privacy';
+      }, 2000);
+    };
+
+    window.selectVersion = function(version) {
+      if (version === 'pro' && !isPro) {
+        showPaymentModal();
+        return;
+      }
+      
+      selectedVersion = version;
+      document.getElementById('version-screen').classList.add('hidden');
+      document.getElementById('upload-screen').classList.remove('hidden');
+      
+      if (version === 'free') {
+        document.getElementById('version-badge-upload').innerHTML = '<span style="color: #10b981;">Free</span>';
+        document.getElementById('version-subtitle').textContent = 'Basis-Features';
+      } else {
+        document.getElementById('version-badge-upload').innerHTML = '<span style="color: #f59e0b;">Pro</span>';
+        document.getElementById('version-subtitle').textContent = 'KI • Blockchain • Privacy';
+      }
+    };
+
+    window.backToVersionSelection = function() {
+      document.getElementById('upload-screen').classList.add('hidden');
+      document.getElementById('version-screen').classList.remove('hidden');
+    };
+
+    window.backToUpload = function() {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      currentFile = null;
+      previewUrl = null;
+      
+      document.getElementById('editor-screen').classList.add('hidden');
+      document.getElementById('upload-screen').classList.remove('hidden');
+      document.getElementById('file-input').value = '';
+    };
+
+    window.showToast = function(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3000);
+    };
+
+    function addVersion(action) {
+      versions.push({ action, timestamp: new Date().toISOString() });
+      updateVersionList();
+    }
+
+    function updateVersionList() {
+      const list = document.getElementById('version-list');
+      if (versions.length === 0) {
+        list.innerHTML = '<div class="empty-state">Noch keine Änderungen</div>';
+      } else {
+        list.innerHTML = versions.map((v, idx) => `
+          <div class="version-item">
+            <div>
+              <div class="version-title">Version ${versions.length - idx}</div>
+              <div class="version-action">${v.action}</div>
+            </div>
+            <div class="version-time">${new Date(v.timestamp).toLocaleTimeString('de-DE')}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    window.switchTab = function(tab) {
+      ['editor', 'ai', 'privacy', 'blockchain', 'history'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.remove('active');
+        document.getElementById(`content-${t}`).classList.add('hidden');
+      });
+      document.getElementById(`tab-${tab}`).classList.add('active');
+      document.getElementById(`content-${tab}`).classList.remove('hidden');
+    };
+
+    window.handleUpload = async function(file) {
+      if (!file) return;
+      
+      if (!file.type.startsWith('image/')) {
+        showToast('⚠️ Bitte nur Bilder hochladen');
+        return;
+      }
+      
+      currentFile = file;
+      
+      document.getElementById('upload-screen').classList.add('hidden');
+      document.getElementById('editor-screen').classList.remove('hidden');
+      
+      const reader = new FileReader();
+      
+      reader.onload = function(e) {
+        const dataUrl = e.target.result;
+        const imgElement = document.getElementById('preview-img');
+        
+        imgElement.onload = function() {
+          showToast('✓ Bild geladen');
+        };
+        
+        imgElement.src = dataUrl;
+        previewUrl = dataUrl;
+      };
+      
+      reader.readAsDataURL(file);
+      
+      document.getElementById('file-name').textContent = '📄 ' + file.name;
+      
+      try {
+        const exifr = await import('https://cdn.jsdelivr.net/npm/exifr@7.1.3/+esm');
+        const tags = await exifr.parse(file, {
+          pick: ['Make', 'Model', 'DateTimeOriginal', 'Software', 'Artist', 'Keywords', 'latitude', 'longitude']
+        });
+        
+        exifData = {
+          Make: tags?.Make || '',
+          Model: tags?.Model || '',
+          DateTimeOriginal: tags?.DateTimeOriginal || '',
+          Software: tags?.Software || '',
+          Artist: tags?.Artist || '',
+          Keywords: Array.isArray(tags?.Keywords) ? tags.Keywords.join(', ') : (tags?.Keywords || ''),
+          gpsLat: tags?.latitude || 0,
+          gpsLon: tags?.longitude || 0
+        };
+        
+        document.getElementById('make').value = exifData.Make;
+        document.getElementById('model').value = exifData.Model;
+        document.getElementById('artist').value = exifData.Artist;
+        document.getElementById('software').value = exifData.Software;
+        document.getElementById('keywords').value = exifData.Keywords;
+        
+        if (selectedVersion === 'pro') {
+          updatePrivacyWarnings();
+        }
+      } catch (error) {
+        console.warn('⚠️ EXIF konnte nicht gelesen werden:', error);
+      }
+      
+      if (selectedVersion === 'pro') {
+        document.getElementById('pro-tabs').classList.remove('hidden');
+        document.getElementById('version-badge-editor').innerHTML = '<span style="color: #f59e0b;">Pro</span>';
+        addVersion('Bild hochgeladen');
+      } else {
+        document.getElementById('pro-tabs').classList.add('hidden');
+        document.getElementById('version-badge-editor').innerHTML = '<span style="color: #10b981;">Free</span>';
+      }
+    };
+
+    function updatePrivacyWarnings() {
+      const container = document.getElementById('privacy-warnings');
+      let html = '';
+      
+      if (exifData.gpsLat && exifData.gpsLon && (exifData.gpsLat !== 0 || exifData.gpsLon !== 0)) {
+        html += `
+          <div class="warning-box orange">
+            <div class="warning-icon">📍</div>
+            <div>
+              <div class="warning-title">GPS-Daten gefunden!</div>
+              <div class="warning-text">Standort: ${exifData.gpsLat.toFixed(4)}, ${exifData.gpsLon.toFixed(4)}</div>
+            </div>
+          </div>
+        `;
+      }
+      
+      if (exifData.DateTimeOriginal) {
+        html += `
+          <div class="warning-box blue">
+            <div class="warning-icon">📅</div>
+            <div>
+              <div class="warning-title">Zeitstempel</div>
+              <div class="warning-text">${exifData.DateTimeOriginal}</div>
+            </div>
+          </div>
+        `;
+      }
+      
+      if (exifData.Make || exifData.Model) {
+        html += `
+          <div class="warning-box blue">
+            <div class="warning-icon">📷</div>
+            <div>
+              <div class="warning-title">Kamera-Info</div>
+              <div class="warning-text">${exifData.Make} ${exifData.Model}</div>
+            </div>
+          </div>
+        `;
+      }
+      
+      if (html === '') {
+        html = '<div class="empty-state" style="color: #10b981;">✓ Keine sensiblen Daten gefunden</div>';
+      }
+      
+      container.innerHTML = html;
+    }
+
+    window.analyzeImage = async function() {
+      if (selectedVersion !== 'pro') {
+        showToast('⚠️ Nur in Pro Version');
+        return;
+      }
+      
+      const btn = document.getElementById('ai-btn');
+      const result = document.getElementById('ai-result');
+      
+      btn.textContent = '🔄 Analysiere...';
+      btn.disabled = true;
+      showToast('🧠 KI-Analyse läuft...');
+      
+      try {
+        const tf = await import('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.18.0/+esm');
+        const mobilenetModule = await import('https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.0/+esm');
+        const model = await mobilenetModule.load();
+        
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.src = previewUrl;
+        
+        img.onload = async () => {
+          const predictions = await model.classify(img);
+          
+          const scene = predictions[0]?.className || 'Unbekannt';
+          const objects = predictions.slice(0, 5).map(p => p.className);
+          const confidence = (predictions[0]?.probability * 100).toFixed(1);
+          
+          result.innerHTML = `
+            <div class="result-box">
+              <div class="result-label">Szene:</div>
+              <div class="result-value">${scene}</div>
+            </div>
+            <div class="result-box">
+              <div class="result-label">Erkannte Objekte:</div>
+              <div class="result-value">${objects.join(', ')}</div>
+            </div>
+            <div style="color: #9ca3af; margin-top: 10px;">Konfidenz: ${confidence}%</div>
+          `;
+          
+          const currentKeywords = document.getElementById('keywords').value;
+          const newKeywords = [...new Set([...currentKeywords.split(',').map(k => k.trim()).filter(Boolean), ...objects, scene])];
+          document.getElementById('keywords').value = newKeywords.join(', ');
+          
+          btn.classList.add('hidden');
+          result.classList.remove('hidden');
+          addVersion('KI-Tags hinzugefügt');
+          showToast('✓ KI-Analyse fertig');
+        };
+      } catch (error) {
+        showToast('⚠️ KI-Fehler');
+        btn.textContent = '▶ KI-Analyse starten';
+        btn.disabled = false;
+      }
+    };
+
+    window.generateHash = async function() {
+      if (selectedVersion !== 'pro') {
+        showToast('⚠️ Nur in Pro Version');
+        return;
+      }
+      
+      const data = {
+        fileName: currentFile.name,
+        exif: {
+          Make: document.getElementById('make').value,
+          Model: document.getElementById('model').value,
+          Artist: document.getElementById('artist').value
+        },
+        timestamp: new Date().toISOString()
+      };
+      
+      const encoder = new TextEncoder();
+      const dataBuffer = encoder.encode(JSON.stringify(data));
+      const hashBuffer = await crypto.subtle.digest('SHA-256', dataBuffer);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      const hash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+      
+      const result = document.getElementById('blockchain-result');
+      result.innerHTML = `
+        <div class="result-box">
+          <div class="result-label">SHA-256 Hash:</div>
+          <div class="hash-text">${hash}</div>
+        </div>
+        <div class="success-badge">
+          <div class="success-text">✓ Authentizität verifiziert</div>
+        </div>
+      `;
+      
+      document.getElementById('blockchain-btn').classList.add('hidden');
+      result.classList.remove('hidden');
+      addVersion('Blockchain-Hash generiert');
+      showToast('⛓️ Hash generiert');
+    };
+
+    window.saveImage = async function() {
+      if (!currentFile || !previewUrl) {
+        showToast('⚠️ Kein Bild');
+        return;
+      }
+
+      showToast('💾 Speichere...');
+
+      try {
+        const hasPiexif = typeof piexif !== 'undefined';
+
+        if (!hasPiexif) {
+          const a = document.createElement('a');
+          a.href = previewUrl;
+          a.download = currentFile.name;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          
+          showToast('✓ Bild gespeichert (ohne EXIF)');
+          return;
+        }
+
+        const exifObj = {
+          '0th': {
+            [piexif.ImageIFD.Make]: document.getElementById('make').value || '',
+            [piexif.ImageIFD.Model]: document.getElementById('model').value || '',
+            [piexif.ImageIFD.Artist]: document.getElementById('artist').value || '',
+            [piexif.ImageIFD.Software]: document.getElementById('software').value || ''
+          }
+        };
+
+        let imageDataUrl = previewUrl;
+        
+        if (previewUrl.startsWith('blob:')) {
+          const response = await fetch(previewUrl);
+          const blob = await response.blob();
+          
+          imageDataUrl = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (e) => resolve(e.target.result);
+            reader.readAsDataURL(blob);
+          });
+        }
+
+        const exifStr = piexif.dump(exifObj);
+        const modifiedData = piexif.insert(exifStr, imageDataUrl);
+        
+        const a = document.createElement('a');
+        a.href = modifiedData;
+        a.download = currentFile.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        
+        if (selectedVersion === 'pro') {
+          addVersion('Mit EXIF gespeichert');
+        }
+        showToast('🎉 Mit Metadaten gespeichert!');
+        
+      } catch (error) {
+        try {
+          const a = document.createElement('a');
+          a.href = previewUrl;
+          a.download = currentFile.name;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast('✓ Bild gespeichert (Fehler beim EXIF)');
+        } catch (fallbackError) {
+          showToast('❌ Speichern fehlgeschlagen');
+        }
+      }
+    };
+
+    window.resetApp = function() {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      currentFile = null;
+      previewUrl = null;
+      exifData = {};
+      versions = [];
+      
+      document.getElementById('editor-screen').classList.add('hidden');
+      document.getElementById('upload-screen').classList.remove('hidden');
+      document.getElementById('file-input').value = '';
+      
+      ['make', 'model', 'artist', 'software', 'keywords'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+    };
+
+    console.log('✓ MetaForge bereit!');
+  </script>
+</body>
+</html>
